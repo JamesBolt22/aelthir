@@ -1,0 +1,1018 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Aelthir So Far</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%232c1d12' d='M20 6c8-1 14 5 13 13 1 9-6 15-14 14-9 1-15-5-14-14-1-8 6-14 15-13z'/%3E%3Ccircle cx='35' cy='7' r='2.4' fill='%232c1d12'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=La+Belle+Aurore&family=Alegreya:ital,wght@0,400;0,700;1,400&display=swap">
+<style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<style>
+/* This file is the page itself: what is on it and what it does. How it LOOKS is one file in
+   looks/ (build.py --skin), put in below. Here are only the rules every look shares:
+   on a phone one page at a time, on a laptop the book lies open, the story on the left page
+   and the index on the right. */
+*, *::before, *::after { box-sizing: border-box; }
+a { color: inherit; }
+button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.app {
+  position: relative; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.road, .book { min-width: 0; }
+.lines, .index, .route { list-style: none; margin: 0; padding: 0; }
+.lines li { position: relative; min-width: 0; overflow-wrap: anywhere; }
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+@media (max-width: 979.98px) {
+  .app[data-view="story"] .book > :not(.tabs) { display: none; }
+  .app[data-view="book"] .road, .app[data-view="book"] .mast, .app[data-view="book"] .draftbar { display: none; }
+}
+@media (min-width: 980px) {
+  .app {
+    display: grid; grid-template-columns: minmax(0, 1fr) var(--right, 430px); grid-template-rows: auto auto 1fr; column-gap: var(--fold, 84px);
+    align-items: start; grid-template-areas: "draft draft" "mast book" "road book";
+  }
+  .draftbar { grid-area: draft; }
+  .mast { grid-area: mast; }
+  .panes { display: contents; }
+  .road { grid-area: road; }
+  .book {
+    grid-area: book; position: sticky; top: calc(14px + env(safe-area-inset-top, 0px)); max-height: calc(100vh - 28px); overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .tabs { position: static; display: flex; }
+  .tabs a[data-t="story"] { display: none; }
+}
+
+/* THE ADVENTURER'S JOURNAL. A worn diary carried on the road: aged parchment, one brown ink,
+   someone's own hand, written fast and not always carefully.
+
+   The rule of this look: NOTHING RULED, NOTHING COMPASSED, ONE INK, AND NOTHING TIDY.
+   - Every line and mark is a stroke drawn for it and roughened ({rough} and {ink} in the
+     drawings below, see build.py), never a border, a dashed line or a circle made by the browser.
+   - No two letters sit alike: each is a hair above or below its neighbours and a hair larger
+     or smaller, each word climbs or sinks, the ink thins until the pen is dipped again, the
+     margin wanders down a session and no two gaps between entries are the same (the numbers
+     come from page.html: --t --n --d on a line, --a --b --i on a word, --y --z on a letter).
+   - A used book: here and there a blot, a smear where a hand crossed wet ink, something
+     scribbled out, a stain. They are marks, never words (page.html: .mark, st1, st2).
+   - No two rules or ornaments in a row are the same (v1 to v5 on each session).
+   - Words are never coloured. A name is in the same ink as the rest and underlined by the same
+     pen; tapping it opens its page.
+   - Nothing looks like a button: where the story was left is a note with an arrow; the pages
+     behind are six words on a strip torn from the same sheet, left at the foot of a phone.
+   On a laptop the book lies open on a table and its leaves are cut by hand, so no edge is true. */
+:root {
+  /* day: parchment gone tan, ink gone brown */
+  --paper: #dcc79c; --paper-hi: #e9d8b2; --paper-lo: #b89b6a;
+  --ink: #2c1d12; --faded: #5f4630;
+  --leather: #3b2718; --desk: #20150d; --stain: rgba(96, 58, 14, .5);
+  --burn: rgba(92, 58, 18, .42); --burn2: rgba(92, 58, 18, .2); --shade: rgba(50, 26, 4, .42);
+
+  --mottle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='560' height='560'%3E%3Cfilter id='m' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .44 0 0 0 0 .27 0 0 0 0 .07 0 0 0 1.1 -.42'/%3E%3C/filter%3E%3Crect width='560' height='560' filter='url(%23m)'/%3E%3C/svg%3E");
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .22 0 0 0 0 .13 0 0 0 0 .04 0 0 0 .17 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  --fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='260'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.014 .55' numOctaves='2' seed='12' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .18 0 0 0 0 .05 0 0 0 .2 -.07'/%3E%3C/filter%3E%3Crect width='420' height='260' filter='url(%23f)'/%3E%3C/svg%3E");
+  --pores: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .85 0 0 0 0 .6 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  --wood: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cfilter id='w' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .2' numOctaves='3' seed='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.2 -.3'/%3E%3C/filter%3E%3Crect width='480' height='480' filter='url(%23w)'/%3E%3C/svg%3E");
+
+  /* the pen under a name: a picture (a name can run over two lines), so it has its own ink by day and by night */
+  --ul: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='8' viewBox='0 0 150 8'%3E%3Cfilter id='r' filterUnits='userSpaceOnUse' x='0' y='0' width='150' height='8'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.09' numOctaves='2' seed='5' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='1.6' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.45' numOctaves='1' seed='105' result='g'/%3E%3CfeColorMatrix in='g' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.9 1.9' result='h'/%3E%3CfeComposite in='d' in2='h' operator='in'/%3E%3C/filter%3E%3Cpath filter='url(%23r)' fill='%232c1d12' fill-opacity='.82' d='M0 3.6C22 2.4 45 4.6 75 3.4 105 2.3 128 4.4 150 3.6V4.9C126 5.8 104 3.7 75 4.7 46 5.8 22 3.6 0 4.9Z'/%3E%3C/svg%3E");
+
+  /* everything else drawn: masks, so each takes the ink of what it is drawn on */
+  --hs1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 12' preserveAspectRatio='none'%3E%3Cfilter id='r' filterUnits='userSpaceOnUse' x='0' y='0' width='300' height='12'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05' numOctaves='2' seed='3' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='2' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.45' numOctaves='1' seed='103' result='g'/%3E%3CfeColorMatrix in='g' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.9 1.9' result='h'/%3E%3CfeComposite in='d' in2='h' operator='in'/%3E%3C/filter%3E%3Cpath filter='url(%23r)' d='M2 6.4C60 3.4 150 8 298 4.4 150 9.8 60 6.4 2 8.4Z'/%3E%3C/svg%3E");
+  --hs2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 12' preserveAspectRatio='none'%3E%3Cfilter id='r' filterUnits='userSpaceOnUse' x='0' y='0' width='300' height='12'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05' numOctaves='2' seed='7' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='1.8' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.45' numOctaves='1' seed='107' result='g'/%3E%3CfeColorMatrix in='g' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.9 1.9' result='h'/%3E%3CfeComposite in='d' in2='h' operator='in'/%3E%3C/filter%3E%3Cg filter='url(%23r)'%3E%3Cpath d='M3 4.4C80 2.2 190 5.4 296 3 190 6.8 80 4 3 5.8Z'/%3E%3Cpath d='M34 9.6C110 8 200 10.4 258 8.6 200 11.4 110 9.6 34 10.8Z'/%3E%3C/g%3E%3C/svg%3E");
+  --hs3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 12' preserveAspectRatio='none'%3E%3Cfilter id='r' filterUnits='userSpaceOnUse' x='0' y='0' width='300' height='12'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05' numOctaves='2' seed='11' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='1.6' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.45' numOctaves='1' seed='111' result='g'/%3E%3CfeColorMatrix in='g' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.9 1.9' result='h'/%3E%3CfeComposite in='d' in2='h' operator='in'/%3E%3C/filter%3E%3Cg filter='url(%23r)' fill='none' stroke='%23000' stroke-linecap='round'%3E%3Cpath d='M3 7C70 3.6 170 9 250 5.4 270 4.4 284 2.4 288 5 291 8 282 9.6 277 7.4' stroke-width='1.7'/%3E%3Cpath d='M40 6.2C100 5 160 8 220 6.6' stroke-width='2.8'/%3E%3C/g%3E%3C/svg%3E");
+  --dv1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 24'%3E%3Cfilter id='r' filterUnits='userSpaceOnUse' x='0' y='0' width='160' height='24'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.07' numOctaves='2' seed='13' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='2.4' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.45' numOctaves='1' seed='113' result='g'/%3E%3CfeColorMatrix in='g' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.9 1.9' result='h'/%3E%3CfeComposite in='d' in2='h' operator='in'/%3E%3C/filter%3E%3Cg filter='url(%23r)'%3E%3Cpath d='M6 12C24 4 42 20 64 12M96 12C118 4 136 20 154 12' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round'/%3E%3Cpath d='M80 7.4 84.8 12 80 16.8 75.2 12Z'/%3E%3C/g%3E%3C/svg%3E");
+  --dv2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 24'%3E%3Cfilter id='r' filterUnits='userSpaceOnUse' x='0' y='0' width='160' height='24'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.08' numOctaves='2' seed='17' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='2.2' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.45' numOctaves='1' seed='117' result='g'/%3E%3CfeColorMatrix in='g' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.9 1.9' result='h'/%3E%3CfeComposite in='d' in2='h' operator='in'/%3E%3C/filter%3E%3Cg filter='url(%23r)'%3E%3Cpath d='M8 12.6C40 9 80 15 118 11.6 132 10.4 144 12.4 152 11.2' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round'/%3E%3Cpath d='M58 9.6C61 8.6 64.4 10 64.6 12.4 64.8 14.8 62 16.2 59.4 15.4 56.8 14.6 55.4 11 58 9.6Z'/%3E%3C/g%3E%3C/svg%3E");
+  --dv4: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 24'%3E%3Cfilter id='r' filterUnits='userSpaceOnUse' x='0' y='0' width='160' height='24'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.09' numOctaves='2' seed='91' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='1.6' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.45' numOctaves='1' seed='191' result='g'/%3E%3CfeColorMatrix in='g' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.9 1.9' result='h'/%3E%3CfeComposite in='d' in2='h' operator='in'/%3E%3C/filter%3E%3Cpath filter='url(%23r)' d='M8 14C12 4 20 4 20 12 20 19 12 18 15 10 18 3 28 4 28 12 28 19 20 18 23 10 26 3 36 4 36 12 36 19 28 18 31 10 34 3 44 4 44 12 44 19 36 18 39 10 42 3 52 4 52 12 52 19 44 18 47 10 50 3 60 4 60 12 60 19 52 18 55 10 58 4 66 5 70 11 76 18 96 9 118 13 132 15 144 11 152 12' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  --dv5: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 24'%3E%3Cfilter id='r' filterUnits='userSpaceOnUse' x='0' y='0' width='160' height='24'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.1' numOctaves='2' seed='93' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='1.5' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.45' numOctaves='1' seed='193' result='g'/%3E%3CfeColorMatrix in='g' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.9 1.9' result='h'/%3E%3CfeComposite in='d' in2='h' operator='in'/%3E%3C/filter%3E%3Cg filter='url(%23r)' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M40 18 48 5M49 19 57 6M58 18 66 5M67 19 75 6M76 18 84 5M85 19 93 6M94 18 102 5M103 19 111 6'/%3E%3Cpath d='M34 12.6C60 10.4 90 14 120 11.4'/%3E%3C/g%3E%3C/svg%3E");
+  --dv3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 24'%3E%3Cfilter id='r' filterUnits='userSpaceOnUse' x='0' y='0' width='160' height='24'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.07' numOctaves='2' seed='19' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='2' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.45' numOctaves='1' seed='119' result='g'/%3E%3CfeColorMatrix in='g' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.9 1.9' result='h'/%3E%3CfeComposite in='d' in2='h' operator='in'/%3E%3C/filter%3E%3Cpath filter='url(%23r)' d='M6 14C30 2 50 22 78 10 96 3 104 14 96 18 88 21 84 10 98 8 120 5 138 16 154 9' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
+  --flourish: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 30' preserveAspectRatio='none'%3E%3Cfilter id='r' filterUnits='userSpaceOnUse' x='0' y='0' width='300' height='30'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05' numOctaves='2' seed='23' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='2.6' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.45' numOctaves='1' seed='123' result='g'/%3E%3CfeColorMatrix in='g' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.9 1.9' result='h'/%3E%3CfeComposite in='d' in2='h' operator='in'/%3E%3C/filter%3E%3Cg filter='url(%23r)' fill='none' stroke='%23000' stroke-linecap='round'%3E%3Cpath d='M4 19C40 5 70 27 110 16 150 5 170 23 200 17 230 11 262 8 271 16 277 22 267 28 259 23 249 16 268 6 296 12' stroke-width='1.7'/%3E%3Cpath d='M58 19C80 22 96 20 110 16 140 7 165 21 196 18' stroke-width='4'/%3E%3C/g%3E%3C/svg%3E");
+  --star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cfilter id='r' filterUnits='userSpaceOnUse' x='0' y='0' width='20' height='20'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.12' numOctaves='2' seed='29' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='1.6' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3C/filter%3E%3Cpath filter='url(%23r)' d='M10 2.4 10.4 17.6M3.6 6 16.6 13.8M3.4 13.6 16.4 6.4' fill='none' stroke='%23000' stroke-width='2.3' stroke-linecap='round'/%3E%3C/svg%3E");
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Cfilter id='r' filterUnits='userSpaceOnUse' x='0' y='0' width='24' height='20'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.1' numOctaves='2' seed='31' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='1.4' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3C/filter%3E%3Cpath filter='url(%23r)' d='M3 11C6 13 8.4 16 9.6 18.4 12 10 16.4 5 21.4 2' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --cross: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cfilter id='r' filterUnits='userSpaceOnUse' x='0' y='0' width='20' height='20'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.12' numOctaves='2' seed='33' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='1.5' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3C/filter%3E%3Cpath filter='url(%23r)' d='M4 4.6C8 8 12 12 16 15.6M15.6 4.2C12 8 8 12 4.4 16' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  --blot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 30' preserveAspectRatio='none'%3E%3Cfilter id='r' filterUnits='userSpaceOnUse' x='0' y='0' width='100' height='30'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05' numOctaves='2' seed='37' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='6' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3C/filter%3E%3Cpath filter='url(%23r)' d='M7 15C7 7 22 5 50 5 78 5 94 8 93 15 94 23 78 26 50 25 22 26 6 23 7 15Z'/%3E%3C/svg%3E");
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 20'%3E%3Cfilter id='r' filterUnits='userSpaceOnUse' x='0' y='0' width='34' height='20'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.1' numOctaves='2' seed='73' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='1.4' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.45' numOctaves='1' seed='173' result='g'/%3E%3CfeColorMatrix in='g' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.9 1.9' result='h'/%3E%3CfeComposite in='d' in2='h' operator='in'/%3E%3C/filter%3E%3Cpath filter='url(%23r)' d='M2 11C9 8 17 12.4 28 9.6M20 3.8 29.4 9.6 20.6 16.4' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --tear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='14' viewBox='0 0 260 14'%3E%3Cfilter id='r' filterUnits='userSpaceOnUse' x='0' y='0' width='260' height='14'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.14' numOctaves='2' seed='75' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='2.2' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3C/filter%3E%3Cpath filter='url(%23r)' d='M-4 18V6L6 5.2 11 7.4 17 4.6 26 6.8 31 3.8 40 6.2 47 5 52 7.8 61 5.6 70 7 76 4.2 85 6.4 92 5.4 97 8 106 5.8 114 6.6 121 4 130 6.8 138 5.2 143 7.6 152 5.4 161 6.6 168 4.4 176 7 185 5.6 191 8.2 200 5.8 208 6.8 216 4.6 224 7.2 233 5.4 240 7.4 249 5 264 6V18Z'/%3E%3C/svg%3E");
+  --blot1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cfilter id='r' filterUnits='userSpaceOnUse' x='0' y='0' width='40' height='40'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.09' numOctaves='2' seed='77' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='3.5' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3C/filter%3E%3Cg filter='url(%23r)'%3E%3Cpath d='M20 8C26 7 31 12 30 18 31 25 25 30 19 29 12 30 8 25 9 18 8 12 14 8 20 8Z'/%3E%3Ccircle cx='34' cy='9' r='1.8'/%3E%3Ccircle cx='5.5' cy='29' r='1.3'/%3E%3Ccircle cx='30' cy='33' r='2.2'/%3E%3Cpath d='M26 10 33 4' stroke='%23000' stroke-width='1.2' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E");
+  --blot2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 22'%3E%3Cfilter id='r' filterUnits='userSpaceOnUse' x='0' y='0' width='44' height='22'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.15' numOctaves='2' seed='79' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='2' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3C/filter%3E%3Cg filter='url(%23r)'%3E%3Ccircle cx='7' cy='12' r='3.4'/%3E%3Ccircle cx='17' cy='7' r='1.6'/%3E%3Ccircle cx='22' cy='14' r='2.4'/%3E%3Ccircle cx='31' cy='9' r='1.2'/%3E%3Ccircle cx='36' cy='15' r='1.9'/%3E%3Ccircle cx='41' cy='6' r='.9'/%3E%3C/g%3E%3C/svg%3E");
+  --blot3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cfilter id='r' filterUnits='userSpaceOnUse' x='0' y='0' width='16' height='16'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.15' numOctaves='2' seed='81' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='1.6' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3C/filter%3E%3Cpath filter='url(%23r)' d='M8 2.6C10.6 5.6 12.6 8 12.4 10.6 12.2 13.2 10.2 14.6 8 14.6 5.8 14.6 3.8 13.2 3.6 10.6 3.4 8 5.4 5.6 8 2.6Z'/%3E%3C/svg%3E");
+  --smear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 26' preserveAspectRatio='none'%3E%3Cfilter id='b' filterUnits='userSpaceOnUse' x='0' y='0' width='120' height='26'%3E%3CfeGaussianBlur stdDeviation='1.6 .9'/%3E%3C/filter%3E%3Cpath filter='url(%23b)' d='M6 9C30 6 70 10 112 7M10 14C40 12 80 16 116 13M4 19C34 17 64 21 104 18' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E");
+  --smear2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 26' preserveAspectRatio='none'%3E%3Cfilter id='b' filterUnits='userSpaceOnUse' x='0' y='0' width='120' height='26'%3E%3CfeGaussianBlur stdDeviation='2.2 1.3'/%3E%3C/filter%3E%3Cg filter='url(%23b)' fill='none' stroke='%23000' stroke-linecap='round'%3E%3Cpath d='M10 15C36 10 60 17 92 11' stroke-width='6'/%3E%3Cpath d='M38 20C60 18 84 21 114 17' stroke-width='2.4'/%3E%3C/g%3E%3C/svg%3E");
+  --scrib3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 16' preserveAspectRatio='none'%3E%3Cfilter id='r' filterUnits='userSpaceOnUse' x='0' y='0' width='60' height='16'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.12' numOctaves='2' seed='95' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='1.4' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.45' numOctaves='1' seed='195' result='g'/%3E%3CfeColorMatrix in='g' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.9 1.9' result='h'/%3E%3CfeComposite in='d' in2='h' operator='in'/%3E%3C/filter%3E%3Cg filter='url(%23r)' fill='none' stroke='%23000' stroke-linecap='round'%3E%3Cpath d='M3 12.4 9 3.4M9.6 13 16 3M15.4 12.2 22 4M21.6 13 28 3.2M27.4 12.4 34 4M33.6 13 40 3.4M39.4 12.2 46 4.2M45.6 13 52 3.4M51.4 12.4 57 4.4' stroke-width='1.5'/%3E%3Cpath d='M1 8.4C20 6.4 40 9.8 59 7.4' stroke-width='1.8'/%3E%3C/g%3E%3C/svg%3E");
+  --scrib1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 16' preserveAspectRatio='none'%3E%3Cfilter id='r' filterUnits='userSpaceOnUse' x='0' y='0' width='60' height='16'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.12' numOctaves='2' seed='83' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='1.6' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.45' numOctaves='1' seed='183' result='g'/%3E%3CfeColorMatrix in='g' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.9 1.9' result='h'/%3E%3CfeComposite in='d' in2='h' operator='in'/%3E%3C/filter%3E%3Cg filter='url(%23r)' fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 9 6 4 9 12 13 3.6 16 12.4 20 4 23 12 27 3.4 31 12.6 34 4.2 38 12 41 3.8 45 12.2 49 4.4 52 11.8 56 5 58 10' stroke-width='1.7'/%3E%3Cpath d='M1 8.4C20 6.8 40 9.6 59 7.6' stroke-width='1.5'/%3E%3C/g%3E%3C/svg%3E");
+  --scrib2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 16' preserveAspectRatio='none'%3E%3Cfilter id='r' filterUnits='userSpaceOnUse' x='0' y='0' width='60' height='16'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.12' numOctaves='2' seed='85' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='1.3' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.45' numOctaves='1' seed='185' result='g'/%3E%3CfeColorMatrix in='g' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.9 1.9' result='h'/%3E%3CfeComposite in='d' in2='h' operator='in'/%3E%3C/filter%3E%3Cpath filter='url(%23r)' d='M2 9C4 2 9 2 9 8 9 14 4 13 6 7 8 1 15 2 15 8 15 14 10 13 12 7 14 1 21 2 21 8 21 14 16 13 18 7 20 1 27 2 27 8 27 14 22 13 24 7 26 1 33 2 33 8 33 14 28 13 30 7 32 1 39 2 39 8 39 14 34 13 36 7 38 1 45 2 45 8 45 14 40 13 42 7 44 1 51 2 51 8 51 14 46 13 48 7 50 2 56 3 58 8' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  --stain1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 160'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.5' cy='.5' r='.5'%3E%3Cstop offset='0' stop-opacity='.3'/%3E%3Cstop offset='.55' stop-opacity='.24'/%3E%3Cstop offset='1' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cfilter id='r' filterUnits='userSpaceOnUse' x='0' y='0' width='200' height='160'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.022' numOctaves='2' seed='87' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='26' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3C/filter%3E%3Cpath filter='url(%23r)' fill='url(%23g)' d='M100 14C140 10 182 36 184 78 186 118 150 148 104 146 60 148 18 122 16 80 14 40 58 16 100 14Z'/%3E%3C/svg%3E");
+  --stain2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 160'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.5' cy='.5' r='.5'%3E%3Cstop offset='0' stop-opacity='.26'/%3E%3Cstop offset='.5' stop-opacity='.2'/%3E%3Cstop offset='1' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cfilter id='r' filterUnits='userSpaceOnUse' x='0' y='0' width='200' height='160'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.026' numOctaves='2' seed='89' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='24' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3C/filter%3E%3Cg filter='url(%23r)'%3E%3Cpath fill='url(%23g)' d='M40 40C80 20 150 26 176 60 196 88 170 124 128 132 90 140 60 120 36 110 10 98 12 56 40 40Z'/%3E%3Ccircle cx='178' cy='136' r='5' fill-opacity='.4'/%3E%3Ccircle cx='24' cy='138' r='3.4' fill-opacity='.36'/%3E%3C/g%3E%3C/svg%3E");
+  --north: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 72'%3E%3Cfilter id='r' filterUnits='userSpaceOnUse' x='0' y='0' width='60' height='72'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.08' numOctaves='2' seed='61' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='1.8' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.45' numOctaves='1' seed='161' result='g'/%3E%3CfeColorMatrix in='g' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.9 1.9' result='h'/%3E%3CfeComposite in='d' in2='h' operator='in'/%3E%3C/filter%3E%3Cg filter='url(%23r)' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 12V2L36 12V2'/%3E%3Cpath d='M30 68V19M30 19 23.5 31M30 19 36.5 31'/%3E%3Cpath d='M9 44H51'/%3E%3Cpath d='M17 31 23 37M43 31 37 37M17 57 23 51M43 57 37 51' stroke-width='1.3'/%3E%3C/g%3E%3C/svg%3E");
+  --die: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cfilter id='r' filterUnits='userSpaceOnUse' x='0' y='0' width='24' height='24'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.12' numOctaves='2' seed='67' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='1' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3C/filter%3E%3Cpath filter='url(%23r)' d='M12 1.6 21.2 6.8V17.2L12 22.4 2.8 17.2V6.8ZM12 6.6 17.6 16H6.4ZM12 1.6V6.6M21.2 6.8 17.6 16M2.8 6.8 6.4 16M12 22.4 17.6 16M12 22.4 6.4 16M2.8 17.2 6.4 16M21.2 17.2 17.6 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E");
+  --path: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='200' viewBox='0 0 30 200'%3E%3Cfilter id='r' filterUnits='userSpaceOnUse' x='0' y='0' width='30' height='200'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.08' numOctaves='2' seed='71' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='1.6' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3C/filter%3E%3Cpath filter='url(%23r)' d='M15 0C4 30 25 68 14 100 3 132 25 170 15 200' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-dasharray='8 7 5 8 10 6 6 9'/%3E%3C/svg%3E");
+  /* the edge of a leaf cut by hand (made by a script: 284 points round a square, 40 to a corner) */
+  --deckle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='680' height='680' viewBox='0 0 680 680'%3E%3Cfilter id='r' filterUnits='userSpaceOnUse' x='0' y='0' width='680' height='680'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.16' numOctaves='2' seed='6' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='3.2' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3C/filter%3E%3Cpath filter='url(%23r)' d='M6.6 28 7.2 21.3 10.9 13.3 10.4 10.7 14.3 10.3 22.3 7.6 28 7.4 40 7 51.6 7.5 65.6 9.2 72.9 10 84.9 10 91 8.2 103.6 7.8 114.5 9.7 123.4 7.9 129.7 9.7 142.5 7.8 149.6 9.7 162.4 10.2 176 12.4 185.9 12.5 195.6 12.3 204.1 10.9 212.6 12.5 226.9 11.9 239.7 12.5 247.2 10.2 259.2 8.2 270.3 6.5 278.3 7.3 293.3 7.8 304.3 7.8 316.1 9.4 318.3 14.1 320.5 9.4 335 10 346.8 8.5 359.9 6.4 371.3 5.7 385.6 7.7 392.9 9.4 406.4 11.1 417.7 10.2 429.9 8.9 441.2 7.6 451.5 5.6 463.8 7.2 466 12.6 468.2 7.2 478.4 8.2 480.6 13.4 482.8 8.2 490.6 9.6 499.9 8 507.9 9.8 515.2 10.6 521.5 12.1 527.7 12.5 537.1 11 548.4 11.9 559.5 12.5 567.2 12.4 580.4 12.5 592.8 10.6 599.4 12.2 611.4 12.5 624.6 10.5 633.7 12.3 635 9.6 640 7 652 7.4 657.5 8 665.5 10.8 669.2 11.3 670.3 15.5 671.9 23.5 673.5 28 673 40 671.4 46.8 672.3 60.9 670.3 68.7 669.4 82.6 667.5 96.8 667.5 110.5 667.5 118 667.5 128.8 667.5 137 667.5 145.5 667.5 153.7 669 164.4 670.2 172.9 672.1 181.4 673.1 196.3 671.8 205 666.9 207.2 671.8 209.4 669.8 217.5 670 232 671.5 238.4 673 247.7 672.7 254.5 672.1 268.2 671.5 280.7 669.6 287.5 668.7 300.7 667.5 315.4 667.5 321.5 667.8 331.6 667.5 337.9 667.5 344.7 667.5 358.4 668.1 368.7 667.5 382.9 667.5 393.5 667.5 401.2 667.5 409.6 669.2 420.4 667.7 427.1 667.5 440.2 667.5 447.8 669.9 456.9 669.6 463.6 668.9 476.7 669.5 491.6 670.5 498.9 672 511.6 673.2 522.5 673.2 529.2 673.3 538.4 672 547.9 672.2 554.7 670.5 565 668.5 578.3 670.4 587.5 671.6 595.8 671.5 610.3 670.3 621 668.3 632.4 670.7 635 673 640 672.8 652 672.9 657.1 669.3 665.1 669 667.3 664.1 669.2 656.1 672.7 652 672.6 640 673 635 672.5 630.3 672 617.8 671.2 608.9 671.7 600.6 672.6 594.5 671.9 592.3 667.1 590.1 671.9 580.8 670.8 569.8 672.5 557.7 674.5 548 672.6 535 673.8 523.3 675.3 510.5 677.5 497 677.3 485.2 676.2 473.1 674.9 466.5 672.8 452 672.8 444.3 672.6 430.5 674.6 418.2 675.3 406 674.1 403.8 668.4 401.6 674.1 394.7 673 383.4 675.4 381.2 671 379 675.4 371.2 673 356.7 672.7 347.5 674.2 333.2 673.1 323.6 671.1 321.4 668 319.2 671.1 313.8 673.4 300.9 671.7 288.5 673.9 277 674.7 265.3 673 255.8 673.1 244 675.5 238 676.5 224.7 677.5 218.4 677.5 210.4 677.4 201.4 676.2 195.1 675.5 181.9 676.3 174.5 674.1 164.2 675.4 154.2 676.7 139.7 677.5 128.9 677.5 119.3 675.7 113 674.9 105.3 675.8 91.8 674.8 83.1 674.3 73.6 675.4 63.9 677 57.7 676.7 48.1 674.9 40 673 28 673.6 23.4 672 15.4 670.3 12.8 666.8 11 663.6 7.1 655.6 6.7 652 7 640 6.2 635 5.4 626.5 4.3 612.2 6.6 599.4 5.2 589.2 5.8 582.2 4.3 574.6 5.9 561.5 5.2 552 6.7 538.6 10.3 536.4 6.7 534.2 4.4 527.9 4.8 518.2 8.7 516 4.8 513.8 5.8 502.1 5.6 496 3.3 484 4.6 474.3 5.4 459.7 7.3 447.4 9.1 434.1 10.6 420.9 11.4 409.7 12 395.7 10.1 387.6 9.2 378.5 11.5 365.8 12.5 356 12.1 346.4 12.3 333 10.4 324.5 10 314.3 8.1 308 11.4 305.8 8.1 303.6 6.9 291.1 5.3 278.8 5.9 269.2 5.5 256.5 4.5 249.6 6.2 238.6 4.3 230.4 5.4 223.4 7.3 213.2 8.7 198.7 6.7 184.1 8.5 177.5 10.4 166.6 10.1 154.4 12.5 144.7 12.5 133.9 12.5 119.6 12.4 109.2 11.9 96.2 10 85 11.3 71.6 10.1 62.1 8.5 48.2 7 40Z'/%3E%3C/svg%3E");
+
+  --fs: 23px; --fs-s: 19.5px; --fs-h: 34px; --lh: 1.26;
+  --heavy: .5px;          /* how much harder the pen is pressed, where a printed page would use bold */
+  --by-letter: 1;         /* page.html: wrap every letter, so no two sit alike */
+  --hand: "La Belle Aurore", "Bradley Hand", "Segoe Script", "Lucida Handwriting", cursive;   /* someone's own hand, written fast */
+  --plain: "Alegreya", Georgia, "Times New Roman", serif;                        /* for anyone who finds a hand hard to read */
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    /* night: the same book by candlelight */
+    --paper: #241b12; --paper-hi: #32261a; --paper-lo: #130d08;
+    --ink: #eadcbf; --faded: #b5a182;
+    --leather: #120c07; --desk: #0a0604; --stain: rgba(0, 0, 0, .5);
+    --burn: rgba(0, 0, 0, .55); --burn2: rgba(0, 0, 0, .3); --shade: rgba(0, 0, 0, .6);
+    --mottle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='560' height='560'%3E%3Cfilter id='m' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .34 0 0 0 0 .16 0 0 0 .6 -.22'/%3E%3C/filter%3E%3Crect width='560' height='560' filter='url(%23m)'/%3E%3C/svg%3E");
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .9 0 0 0 0 .72 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+    --fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='260'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.014 .55' numOctaves='2' seed='12' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .88 0 0 0 0 .66 0 0 0 .09 -.03'/%3E%3C/filter%3E%3Crect width='420' height='260' filter='url(%23f)'/%3E%3C/svg%3E");
+    --ul: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='8' viewBox='0 0 150 8'%3E%3Cfilter id='r' filterUnits='userSpaceOnUse' x='0' y='0' width='150' height='8'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.09' numOctaves='2' seed='5' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='1.6' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.45' numOctaves='1' seed='105' result='g'/%3E%3CfeColorMatrix in='g' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.9 1.9' result='h'/%3E%3CfeComposite in='d' in2='h' operator='in'/%3E%3C/filter%3E%3Cpath filter='url(%23r)' fill='%23eadcbf' fill-opacity='.74' d='M0 3.6C22 2.4 45 4.6 75 3.4 105 2.3 128 4.4 150 3.6V4.9C126 5.8 104 3.7 75 4.7 46 5.8 22 3.6 0 4.9Z'/%3E%3C/svg%3E");
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #241b12; --paper-hi: #32261a; --paper-lo: #130d08;
+  --ink: #eadcbf; --faded: #b5a182;
+  --leather: #120c07; --desk: #0a0604; --stain: rgba(0, 0, 0, .5);
+  --burn: rgba(0, 0, 0, .55); --burn2: rgba(0, 0, 0, .3); --shade: rgba(0, 0, 0, .6);
+  --mottle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='560' height='560'%3E%3Cfilter id='m' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .34 0 0 0 0 .16 0 0 0 .6 -.22'/%3E%3C/filter%3E%3Crect width='560' height='560' filter='url(%23m)'/%3E%3C/svg%3E");
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .9 0 0 0 0 .72 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  --fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='260'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.014 .55' numOctaves='2' seed='12' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .88 0 0 0 0 .66 0 0 0 .09 -.03'/%3E%3C/filter%3E%3Crect width='420' height='260' filter='url(%23f)'/%3E%3C/svg%3E");
+  --ul: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='8' viewBox='0 0 150 8'%3E%3Cfilter id='r' filterUnits='userSpaceOnUse' x='0' y='0' width='150' height='8'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.09' numOctaves='2' seed='5' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='1.6' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.45' numOctaves='1' seed='105' result='g'/%3E%3CfeColorMatrix in='g' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.9 1.9' result='h'/%3E%3CfeComposite in='d' in2='h' operator='in'/%3E%3C/filter%3E%3Cpath filter='url(%23r)' fill='%23eadcbf' fill-opacity='.74' d='M0 3.6C22 2.4 45 4.6 75 3.4 105 2.3 128 4.4 150 3.6V4.9C126 5.8 104 3.7 75 4.7 46 5.8 22 3.6 0 4.9Z'/%3E%3C/svg%3E");
+  color-scheme: dark;
+}
+@media (max-width: 400px) {
+  :root { --fs: 22.5px; --fs-s: 19px; --fs-h: 32px; }
+}
+
+body { background-color: var(--paper); background-image: var(--grain), var(--fibre), var(--mottle); color: var(--ink); }
+body::after {       /* the page, darker where thumbs have held it: more at one corner than another */
+  content: ""; position: fixed; inset: 0; z-index: 40; pointer-events: none;
+  background:
+    radial-gradient(120% 70% at -4% 104%, var(--burn) 0, transparent 46%),
+    radial-gradient(80% 50% at 106% -4%, var(--burn2) 0, transparent 60%),
+    radial-gradient(60% 40% at 108% 70%, var(--burn2) 0, transparent 60%),
+    linear-gradient(to right, var(--burn) 0, transparent 22px),
+    linear-gradient(to left, var(--burn2) 0, transparent 30px),
+    linear-gradient(to bottom, var(--burn2) 0, transparent 26px);
+}
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
+
+.app { max-width: 680px; padding-block: 18px 126px; font: 400 var(--fs)/var(--lh) var(--hand); }     /* one page wide, until there is room for two */
+.app[data-letters="plain"] { --hand: var(--plain); --fs: 18.5px; --fs-s: 15.5px; --fs-h: 27px; --lh: 1.5; --bold: 700; --heavy: 0px; --under: .02em; }
+
+/* ── the hand ─────────────────────────────────────────── */
+.w {        /* a word: larger or smaller than the last, and paler as the pen runs dry */
+  font-size: calc(100% + (var(--b, .5) - .5) * 7%); line-height: 0;       /* line-height 0: a larger word does not push its line down */
+  color: color-mix(in srgb, var(--ink) calc(100% - var(--i, 0) * 30%), transparent);
+}
+.g {        /* a letter: a hair above or below its neighbours, a hair larger or smaller. No two sit alike */
+  position: relative; top: calc(var(--y, 0) * .045em); font-size: calc(100% + var(--z, 0) * 4.5%); line-height: 0;
+}
+.app[data-letters="plain"] .w, .app[data-letters="plain"] .g { position: static; font-size: inherit; line-height: inherit; color: inherit; }
+/* a name: the same ink, underlined by the same pen */
+.door, .mk { color: inherit; text-decoration: none; }
+a.door, a.mk, .letters, .res a, .lensnote a {
+  background: var(--ul) repeat-x calc(var(--o, 0) * -150px) calc(100% - var(--under, .5em)) / 150px 8px;      /* --under: how far the foot of the letter box is below the writing */
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+a.door:hover, a.mk:hover, .res a:hover, .lensnote a:hover { background-size: 150px 12px; }
+
+/* ── the first page ───────────────────────────────────── */
+.mast { position: relative; padding: 6px 0 2px; }
+.eyebrow { margin: 0; padding-right: 7.5em; color: var(--faded); font-size: var(--fs-s); line-height: 1.3; transform: rotate(-.6deg); transform-origin: 0 50%; }
+.letters {
+  position: absolute; z-index: 1; top: 4px; right: 0; padding: 0 0 2px; border: 0; background-color: transparent;
+  cursor: pointer; color: var(--faded); font-size: var(--fs-s); line-height: 1.3; transform: rotate(.8deg);
+}
+h1 {
+  position: relative; width: fit-content; max-width: 100%; margin: 8px 0 0; padding: 0 .1em .3em 0;
+  font: 400 clamp(60px, 18.5vw, 112px)/1.1 var(--hand); -webkit-text-stroke: .018em currentColor; overflow-wrap: anywhere;
+}
+h1 .wd { display: inline-block; white-space: nowrap; }
+h1 .c {     /* lettered one at a time: none quite upright, none quite the same size */
+  display: inline-block;
+  transform: translateY(calc(var(--a, 0) * .024em)) rotate(calc(var(--a, 0) * 1.8deg)) scale(calc(1 + (var(--b, .5) - .5) * .06));
+}
+h1::after {
+  content: ""; position: absolute; left: 0; bottom: 0; width: 104%; height: .42em; background: var(--ink);
+  -webkit-mask: var(--flourish) center / 100% 100% no-repeat; mask: var(--flourish) center / 100% 100% no-repeat;
+}
+.tally { margin: 8px 0 0; color: var(--faded); transform: rotate(.35deg); transform-origin: 0 50%; }
+.tally .mk { color: var(--ink); }
+/* where the story was left: a note to self, underlined twice, with an arrow */
+.jump {
+  position: relative; display: table; margin: 16px 0 0 2px; padding: 0 44px 7px 0; color: var(--ink); text-decoration: none;
+  font: 400 calc(var(--fs) + 1px)/1.2 var(--hand); transform: rotate(-2.2deg); transform-origin: 0 50%;
+  background: var(--ul) repeat-x -30px 100% / 150px 8px, var(--ul) repeat-x -92px calc(100% - 5px) / 150px 8px;
+}
+.jump::after {
+  content: ""; position: absolute; right: 2px; top: .16em; width: 34px; height: 20px; background: var(--ink);
+  -webkit-mask: var(--arrow) center / contain no-repeat; mask: var(--arrow) center / contain no-repeat;
+}
+.jump.mine { margin-top: 10px; transform: rotate(1.3deg); background-position: -70px 100%, -8px calc(100% - 5px); }
+.keynote { margin: 12px 0 0; color: var(--faded); font-size: var(--fs-s); line-height: 1.3; }
+.mast::after {      /* the pen was shaken once too often */
+  content: ""; position: absolute; right: 9%; top: 62px; width: 44px; height: 44px; background: var(--ink); opacity: .86; pointer-events: none; transform: rotate(38deg);
+  -webkit-mask: var(--blot1) center / 100% 100% no-repeat; mask: var(--blot1) center / 100% 100% no-repeat;
+}
+.lens { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; margin-top: 18px; }
+.lens .lab { color: var(--faded); margin-right: 2px; }
+.lens button { padding: 0 1px 5px; border: 0; background-color: transparent; cursor: pointer; }
+.lens button:nth-of-type(2n) { transform: rotate(-.9deg); }
+.lens button:nth-of-type(3n) { transform: rotate(.8deg); }
+.lens button[aria-pressed="true"] {     /* the one you read as: underlined twice */
+  background: var(--ul) repeat-x -20px 100% / 150px 8px, var(--ul) repeat-x -88px calc(100% - 5px) / 150px 8px;
+}
+.lensnote { margin: 6px 0 0; color: var(--faded); font-size: var(--fs-s); line-height: 1.4; }
+.lensnote:empty { display: none; }
+.draftbar { margin-bottom: 14px; color: var(--faded); font-size: var(--fs-s); line-height: 1.35; }
+.draftbar::after {
+  content: ""; display: block; height: 8px; margin-top: 4px; background: var(--faded);
+  -webkit-mask: var(--hs1) center / 100% 100% no-repeat; mask: var(--hs1) center / 100% 100% no-repeat;
+}
+
+/* ── the story: one entry to a session ────────────────── */
+.road { position: relative; padding-top: 30px; }
+.stop { position: relative; isolation: isolate; margin-bottom: 30px; scroll-margin-top: 14px; }
+.stop.st1::before, .stop.st2::before {      /* something was spilt here once */
+  content: ""; position: absolute; z-index: -1; pointer-events: none; background: var(--stain);
+}
+.stop.st1::before {
+  right: 28px; top: calc(16% + var(--n, .5) * 30%); width: 190px; height: 152px; transform: rotate(calc(var(--t, 0) * 50deg));
+  -webkit-mask: var(--stain1) center / 100% 100% no-repeat; mask: var(--stain1) center / 100% 100% no-repeat;
+}
+.stop.st2::before {
+  left: calc(6% + var(--n, .5) * 22%); bottom: 9%; width: 170px; height: 136px; transform: rotate(calc(var(--t, 0) * 70deg));
+  -webkit-mask: var(--stain2) center / 100% 100% no-repeat; mask: var(--stain2) center / 100% 100% no-repeat;
+}
+.num {      /* where a diary has its date */
+  display: block; width: fit-content; text-decoration: none; color: var(--faded); font-size: var(--fs-s); line-height: 1.25;
+  transform: rotate(calc(var(--t, 0) * -.9deg)); transform-origin: 0 50%;
+}
+.num::before { content: "Session "; }
+.num b, .stop.bare .num, .stop.last .num, .meta .sn { display: none; }
+.meta .sn + span::before { content: none; }
+.stop h2 {
+  width: fit-content; max-width: 100%; margin: 0; font: 400 var(--fs-h)/1.15 var(--hand); text-wrap: balance;
+  transform: rotate(calc(var(--t, 0) * .55deg)); transform-origin: 0 50%;
+}
+.meta { margin: 2px 0 0; color: var(--faded); font-size: var(--fs-s); line-height: 1.3; }
+.meta span + span::before { content: " \b7  "; }
+.meta .away { color: var(--ink); }
+.meta::after {      /* ruled off by hand: never the same stroke twice running, never the same length */
+  content: ""; display: block; width: calc(46% + var(--n, .5) * 42%); height: 10px; margin: 5px 0 11px; background: var(--ink); opacity: .9;
+  transform: rotate(calc(var(--t, 0) * -.5deg)); transform-origin: 0 50%;
+  -webkit-mask: var(--hs1) center / 100% 100% no-repeat; mask: var(--hs1) center / 100% 100% no-repeat;
+}
+.stop.v2 .meta::after { -webkit-mask-image: var(--hs2); mask-image: var(--hs2); }
+.stop.v3 .meta::after { -webkit-mask-image: var(--hs3); mask-image: var(--hs3); }
+.lines { padding-left: 22px; }
+.lines li {     /* an entry leans, each its own way; the margin wanders; no two gaps are the same; the hand grows and shrinks */
+  max-width: 30em; margin: 0 0 calc(3px + var(--n, .5) * 11px) calc(var(--d, 0) * 15px + var(--n, .5) * 4px);
+  font-size: calc(var(--fs) * (1 + var(--t, 0) * .035)); transform: rotate(calc(var(--t, 0) * .7deg)); transform-origin: 0 50%;
+}
+.road .lines li::before {      /* the stroke that starts an entry: long or short, level or not */
+  content: "\2013"; position: absolute; left: -21px; top: 0; color: var(--faded);
+  transform: rotate(calc(var(--t, 0) * 9deg)) scaleX(calc(.75 + var(--n, .5) * .6)); transform-origin: 100% 60%;
+}
+.road .lines li.mine::before {  /* your own lines, starred in the margin */
+  content: ""; left: -29px; top: .26em; width: 21px; height: 21px; background: var(--ink); transform: rotate(calc(var(--t, 0) * 28deg));
+  -webkit-mask: var(--star) center / 100% 100% no-repeat; mask: var(--star) center / 100% 100% no-repeat;
+}
+.lines li.dr::after { content: " (not ticked)"; color: var(--faded); font-size: var(--fs-s); white-space: nowrap; }
+.none { margin: 0; color: var(--faded); }
+/* what the pen left behind: never a word */
+.mark { position: absolute; pointer-events: none; background: var(--ink); }
+.blot.b1 {
+  left: calc(-36px + var(--x, .5) * 10px); top: calc(var(--y, .5) * 70%); width: 34px; height: 34px; opacity: .88; transform: rotate(calc(var(--x, .5) * 300deg));
+  -webkit-mask: var(--blot1) center / 100% 100% no-repeat; mask: var(--blot1) center / 100% 100% no-repeat;
+}
+.blot.b2 {
+  right: calc(var(--x, .5) * 44px); bottom: -12px; width: 44px; height: 22px; opacity: .8; transform: rotate(calc(var(--y, .5) * 40deg - 20deg));
+  -webkit-mask: var(--blot2) center / 100% 100% no-repeat; mask: var(--blot2) center / 100% 100% no-repeat;
+}
+.blot.b3 {
+  left: calc(8% + var(--x, .5) * 78%); bottom: -11px; width: 12px; height: 12px; opacity: .86; transform: rotate(calc(var(--y, .5) * 60deg - 30deg));
+  -webkit-mask: var(--blot3) center / 100% 100% no-repeat; mask: var(--blot3) center / 100% 100% no-repeat;
+}
+.smear {        /* a hand went across it while it was wet */
+  right: calc(var(--x, .5) * 30%); bottom: .08em; width: calc(70px + var(--y, .5) * 60px); height: 1.05em; opacity: .17; transform: rotate(calc(var(--y, .5) * 6deg - 4deg));
+  -webkit-mask: var(--smear) center / 100% 100% no-repeat; mask: var(--smear) center / 100% 100% no-repeat;
+}
+.scrib {        /* something begun and scratched out. Nothing is written under it */
+  position: relative; display: inline-block; width: calc(30px + var(--x, .5) * 36px); height: .6em; margin-left: .4em; vertical-align: -.02em; opacity: .9;
+  -webkit-mask: var(--scrib1) center / 100% 100% no-repeat; mask: var(--scrib1) center / 100% 100% no-repeat;
+}
+.scrib.s2 { -webkit-mask-image: var(--scrib2); mask-image: var(--scrib2); height: .66em; }
+.scrib.s3 { -webkit-mask-image: var(--scrib3); mask-image: var(--scrib3); transform: rotate(-2deg); }
+.smear.m2 { -webkit-mask-image: var(--smear2); mask-image: var(--smear2); opacity: .14; }
+.app[data-letters="plain"] .mark { display: none; }
+.stop::after {      /* a mark between one session and the next: three kinds, wherever the pen came down */
+  content: ""; display: block; width: 150px; height: 22px; margin: 20px 0 0 calc(12% + var(--n, .5) * 36%); background: var(--faded);
+  transform: rotate(calc(var(--t, 0) * 2.4deg));
+  -webkit-mask: var(--dv1) center / contain no-repeat; mask: var(--dv1) center / contain no-repeat;
+}
+.stop.v2::after { -webkit-mask-image: var(--dv2); mask-image: var(--dv2); }
+.stop.v3::after { -webkit-mask-image: var(--dv3); mask-image: var(--dv3); }
+.stop.v4::after { -webkit-mask-image: var(--dv4); mask-image: var(--dv4); }
+.stop.v5::after { -webkit-mask-image: var(--dv5); mask-image: var(--dv5); }
+.onward { margin: 0; font-size: calc(var(--fs) + 3px); line-height: 1.5; transform: rotate(-.5deg); transform-origin: 0 50%; }
+.foot { margin: 2px 0 0; color: var(--faded); font-size: var(--fs-s); }
+.stop.last::after {
+  width: 200px; height: 20px; margin: 16px 0 0; transform: rotate(-1deg);
+  -webkit-mask: var(--flourish) center / 100% 100% no-repeat; mask: var(--flourish) center / 100% 100% no-repeat;
+}
+
+/* ── the pages behind ─────────────────────────────────── */
+.tabs {         /* phone: the pages behind, six words on a strip torn from the same sheet and left at the foot */
+  z-index: 45; grid-template-rows: 40px; gap: 2px; align-items: center; filter: drop-shadow(0 -2px 3px var(--shade));      /* above the shading of the page edge */
+  padding: 20px max(6px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px));
+}
+.tabs::before {     /* torn, not cut */
+  content: ""; position: absolute; inset: 0; z-index: -1; background-color: var(--paper-hi); background-image: var(--grain), var(--mottle);
+  -webkit-mask: var(--tear) repeat-x 0 0 / 260px 14px, linear-gradient(#000, #000) no-repeat 0 13px / 100% calc(100% - 13px);
+  mask: var(--tear) repeat-x 0 0 / 260px 14px, linear-gradient(#000, #000) no-repeat 0 13px / 100% calc(100% - 13px);
+}
+.tabs a { position: relative; display: grid; place-items: center; height: 40px; text-decoration: none; color: var(--ink); font: 400 22px/1 var(--hand); }
+.tabs a:nth-child(2n) { transform: rotate(-1.6deg) translateY(1px); }
+.tabs a:nth-child(3n) { transform: rotate(1.2deg) translateY(-1px); }
+.tabs a[aria-current="page"] {      /* the page that is open: underlined twice */
+  background: var(--ul) repeat-x -30px calc(100% - 2px) / 150px 8px, var(--ul) repeat-x -96px calc(100% - 7px) / 150px 8px;
+}
+.tabs[data-n="7"] a { font-size: 19.5px; }
+@media (max-width: 350px) {
+  .tabs a { font-size: 19px; }
+  .tabs[data-n="7"] a { font-size: 16.5px; }
+}
+
+.find { position: relative; padding-top: 12px; }
+.find input {
+  width: 100%; height: 40px; padding: 0 2px; border: 0; border-radius: 0; background: none;
+  color: var(--ink); font: inherit; -webkit-appearance: none; appearance: none;
+}
+.find input::placeholder { color: var(--faded); opacity: 1; }
+.find input:focus-visible { outline: 0; }
+.find::after {      /* a line to write on */
+  content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 8px; background: var(--faded); pointer-events: none;
+  -webkit-mask: var(--hs1) center / 100% 100% no-repeat; mask: var(--hs1) center / 100% 100% no-repeat;
+}
+.find:focus-within::after { background: var(--ink); height: 10px; }
+#bookbody { padding-bottom: 30px; }
+.bh { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; padding-top: 24px; }
+.bh h2, .card h2 { margin: 0; font: 400 var(--fs-h)/1.15 var(--hand); }
+.bh h2 { position: relative; padding-bottom: 7px; transform: rotate(-.7deg); transform-origin: 0 50%; }
+.bh h2::after {
+  content: ""; position: absolute; left: -2px; bottom: 0; width: calc(100% + 34px); height: 10px; background: var(--ink);
+  -webkit-mask: var(--hs2) center / 100% 100% no-repeat; mask: var(--hs2) center / 100% 100% no-repeat;
+}
+#bookbody[data-p="places"] .bh { align-items: center; }
+#bookbody[data-p="places"] .bh::after {     /* which way is north, as on any map drawn at a table */
+  content: ""; width: 50px; height: 60px; margin: -8px 6px -18px 0; background: var(--faded); transform: rotate(9deg);
+  -webkit-mask: var(--north) center / contain no-repeat; mask: var(--north) center / contain no-repeat;
+}
+.sorts { display: flex; gap: 0 14px; font-size: var(--fs-s); }
+.sorts button { padding: 0 1px 4px; border: 0; background-color: transparent; cursor: pointer; color: var(--faded); }
+.sorts button:nth-child(2) { transform: rotate(-1deg); }
+.sorts button[aria-pressed="true"] { color: var(--ink); background: var(--ul) repeat-x -46px 100% / 150px 8px; }
+.lede { margin: 6px 0 2px; color: var(--faded); font-size: var(--fs-s); }
+.sub { width: fit-content; margin: 18px 0 3px; transform: rotate(-.5deg); transform-origin: 0 50%; }
+.sub::after {
+  content: ""; display: block; width: calc(100% + 26px); min-width: 110px; height: 8px; margin-top: -1px; background: var(--ink); opacity: .85;
+  -webkit-mask: var(--hs1) center / 100% 100% no-repeat; mask: var(--hs1) center / 100% 100% no-repeat;
+}
+.sub:nth-of-type(2n)::after { -webkit-mask-image: var(--hs3); mask-image: var(--hs3); }
+.index li {     /* a list kept by hand: the sessions follow the name wherever it ended */
+  margin-left: calc(var(--n, .5) * 10px); transform: rotate(calc(var(--t, 0) * .5deg)); transform-origin: 0 50%;
+}
+.index .nm { overflow-wrap: anywhere; }
+.index .pp { color: var(--faded); font-size: var(--fs-s); }
+.index .pp::before { content: "\2002\2013\2002"; }
+.index .pp a, .route .rs, .sref { text-decoration: none; }
+.index .pp a:hover, .route .rs:hover, a.sref:hover { color: var(--ink); }
+
+.route { position: relative; padding: 10px 0 0 38px; }
+.route::before {    /* the way from place to place, as it was walked: it wanders */
+  content: ""; position: absolute; left: 0; top: 30px; bottom: 34px; width: 30px; background: var(--faded); opacity: .8;
+  -webkit-mask: var(--path) repeat-y 0 0 / 30px 200px; mask: var(--path) repeat-y 0 0 / 30px 200px;
+}
+.route li { position: relative; padding-bottom: 12px; transform: rotate(calc(var(--t, 0) * .3deg)); transform-origin: 0 50%; }
+.route li::after {      /* X marks it */
+  content: ""; position: absolute; left: calc(-36px + var(--n, .5) * 9px); top: .12em; width: 21px; height: 21px; background: var(--ink);
+  transform: rotate(calc(var(--t, 0) * 24deg));
+  -webkit-mask: var(--cross) center / 100% 100% no-repeat; mask: var(--cross) center / 100% 100% no-repeat;
+}
+.route .rs { display: block; width: fit-content; color: var(--faded); font-size: var(--fs-s); line-height: 1.3; }
+.route .rp { display: block; }
+.mini { margin: 0; }
+.sep { color: var(--faded); }
+
+.back { display: block; padding: 12px 12px 0 0; border: 0; background-color: transparent; cursor: pointer; color: var(--faded); font-size: var(--fs-s); }
+.card h2 { position: relative; width: fit-content; max-width: 100%; padding: 8px 0 .42em; font-size: calc(var(--fs-h) * 1.2); text-wrap: balance; transform: rotate(-.6deg); transform-origin: 0 50%; }
+.card h2::after {
+  content: ""; position: absolute; left: 0; bottom: 0; width: 100%; min-width: 130px; height: .34em; background: var(--ink);
+  -webkit-mask: var(--flourish) center / 100% 100% no-repeat; mask: var(--flourish) center / 100% 100% no-repeat;
+}
+.kind { margin: 2px 0 0; color: var(--faded); font-size: var(--fs-s); }
+.inx { margin: 4px 0 0; color: var(--faded); font-size: var(--fs-s); }
+.inx span { margin-right: 8px; }
+.inx .sref + .sref::before { content: ", "; }
+.sref { color: var(--faded); font-size: var(--fs-s); }
+.reflines { padding: 14px 0 0; }
+.reflines li { display: grid; grid-template-columns: 1.5em minmax(0, 1fr); column-gap: 10px; align-items: baseline; max-width: none; }
+.reflines .sref { text-align: right; }
+.reflines li.dr::after { grid-column: 2; }
+.self { font-weight: 400; }
+
+/* ── a player's own pages ─────────────────────────────── */
+.write { margin: 4px 0 8px; }
+.write textarea {       /* a line to write on, drawn by the same pen */
+  display: block; width: 100%; min-height: 2.7em; padding: 2px 2px 9px; border: 0; border-radius: 0; resize: none; field-sizing: content;
+  background: var(--ul) repeat-x 0 100% / 150px 8px; color: var(--ink); font: inherit; line-height: var(--lh); -webkit-appearance: none; appearance: none;
+}
+.write textarea::placeholder { color: var(--faded); opacity: 1; }
+.write textarea:focus-visible { outline: 0; background-size: 150px 11px; }
+.pen {
+  display: inline-block; margin-top: 8px; padding: 0 0 5px; border: 0; cursor: pointer; font: 400 var(--fs)/1.2 var(--hand);
+  background: var(--ul) repeat-x -64px 100% / 150px 8px; transform: rotate(-1deg);
+}
+.reflines.notes { padding-top: 10px; }
+.reflines.notes li { grid-template-columns: 3.3em minmax(0, 1fr); }
+.notes .when { color: var(--faded); font-size: var(--fs-s); white-space: nowrap; }
+.strike { margin-left: .4em; padding: 0; border: 0; background: none; cursor: pointer; color: var(--faded); font-size: var(--fs-s); white-space: nowrap; }
+.strike:hover { color: var(--ink); }
+#bookbody[data-p="mine"] .foot { margin-top: 12px; }
+
+/* ── the game ─────────────────────────────────────────── */
+.quiz .kind { padding-top: 22px; }
+.quiz h2 { padding-top: 0; }
+.quiz h2::after { display: none; }
+.q { margin: 14px 0 0; }
+.blank {        /* the name, under a blot of ink */
+  display: inline-block; min-width: 4.4em; height: 1.1em; vertical-align: -.22em; background: var(--ink); color: var(--paper);
+  text-align: center; line-height: 1.08; transform: rotate(-1.4deg);
+  -webkit-mask: var(--blot) center / 100% 100% no-repeat; mask: var(--blot) center / 100% 100% no-repeat;
+}
+.opts { display: grid; justify-items: start; gap: 4px; padding: 14px 0 0 24px; }
+.opts button {
+  position: relative; min-height: 36px; padding: 0 0 3px; border: 0; background: var(--ul) repeat-x -30px calc(100% - 3px) / 150px 8px;
+  text-align: left; cursor: pointer;
+}
+.opts button:nth-child(2) { background-position-x: -96px; transform: rotate(-.6deg); }
+.opts button:nth-child(3) { background-position-x: -8px; transform: rotate(.5deg); }
+.opts button:nth-child(4) { background-position-x: -70px; }
+.opts button::before { content: "\2013"; position: absolute; left: -22px; top: 0; color: var(--faded); }
+.opts button:disabled { cursor: default; color: var(--ink); }
+.opts button.right::before, .opts button.wrong::before { content: ""; left: -27px; top: .28em; width: 21px; height: 19px; background: var(--ink); }
+.opts button.right::before { -webkit-mask: var(--tick) center / contain no-repeat; mask: var(--tick) center / contain no-repeat; }
+.opts button.wrong::before { -webkit-mask: var(--cross) center / contain no-repeat; mask: var(--cross) center / contain no-repeat; }
+.opts button.wrong { color: var(--faded); background-position-y: 56%; }      /* struck through with the same pen */
+.res { margin: 14px 0 0; }
+.streak { margin-left: 8px; color: var(--faded); font-size: var(--fs-s); }
+.again {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 40px; margin-top: 16px; padding: 0 0 3px; border: 0; cursor: pointer;
+  font: 400 var(--fs)/1.2 var(--hand); background: var(--ul) repeat-x -110px calc(100% - 2px) / 150px 8px;
+}
+.again::before {
+  content: ""; width: 28px; height: 28px; background: var(--ink); transition: transform .5s;
+  -webkit-mask: var(--die) center / 100% 100% no-repeat; mask: var(--die) center / 100% 100% no-repeat;
+}
+.again:active::before { transform: rotate(180deg); }
+
+/* pressed harder: where a printed page would use bold */
+.stop h2, .bh h2, .card h2, .sub, .self, .onward, .meta .away, .jump, .again, .pen, .streak, .opts button.right,
+.lens button[aria-pressed="true"], .sorts button[aria-pressed="true"], .tabs a[aria-current="page"] {
+  font-weight: var(--bold, 400); -webkit-text-stroke: var(--heavy) currentColor;
+}
+
+/* ── laptop: the book lies open on a table ────────────── */
+@media (min-width: 980px) {
+  body { background-color: var(--desk); background-image: var(--wood); }
+  body::after { display: none; }
+  .app {      /* the cover */
+    --right: 430px; --fold: 100px; max-width: 1240px; margin-block: 30px; padding: 56px 70px 80px; isolation: isolate;
+    background-color: var(--leather); background-image: var(--pores), linear-gradient(100deg, rgba(255, 255, 255, .06), transparent 40%, rgba(0, 0, 0, .25));
+    border-radius: 9px 15px 13px 10px / 12px 11px 15px 10px; box-shadow: 0 0 0 1px #000, 0 34px 70px 12px rgba(0, 0, 0, .65);
+  }
+  .app::after {   /* the leaf that is open: cut by hand, so no edge is true */
+    content: ""; position: absolute; inset: 13px 15px 16px 13px; z-index: -1; background-color: var(--paper);
+    background-image: linear-gradient(to right, transparent, var(--shade) 46%, rgba(0, 0, 0, .5) 50%, var(--shade) 54%, transparent), var(--grain), var(--fibre), var(--mottle);
+    background-size: 100px 100%, auto, auto, auto; background-repeat: no-repeat, repeat, repeat, repeat; background-position: right 483px top, 0 0, 0 0, 0 0;
+    box-shadow: inset 30px 0 60px -20px var(--burn), inset -24px 0 50px -22px var(--burn), inset 0 26px 50px -24px var(--burn2), inset 0 -34px 60px -22px var(--burn);
+    -webkit-mask-box-image-source: var(--deckle); -webkit-mask-box-image-slice: 40 fill; -webkit-mask-box-image-width: 27px; -webkit-mask-box-image-repeat: round;
+    mask-border: var(--deckle) 40 fill / 27px round;
+  }
+  .app::before {  /* the leaves under it */
+    content: ""; position: absolute; inset: 19px 9px 9px 19px; z-index: -2; background-color: var(--paper-lo); background-image: var(--grain);
+    -webkit-mask-box-image-source: var(--deckle); -webkit-mask-box-image-slice: 40 fill; -webkit-mask-box-image-width: 34px; -webkit-mask-box-image-repeat: round;
+    mask-border: var(--deckle) 40 fill / 34px round;
+  }
+  .tabs { flex-wrap: wrap; align-items: baseline; gap: 0 22px; padding: 2px 0 12px; filter: none; background: var(--ul) repeat-x 0 100% / 150px 8px; }
+  .tabs::before { display: none; }
+  .tabs a { height: auto; padding: 2px 1px 6px; color: var(--faded); font-size: 24px; }
+  .tabs a[aria-current="page"] { color: var(--ink); }
+  .book { padding: 0 6px 30px 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jump, .again::before { transition: none; }
+}
+
+</style>
+
+<div class="app" id="app" data-view="story" lang="en">
+  <div class="draftbar" id="draftbar" hidden></div>
+  <header class="mast">
+    <p class="eyebrow" id="eyebrow">The story so far</p>
+    <button type="button" class="letters" id="letters"></button>
+    <h1 id="pagename"></h1>
+    <p class="tally" id="tally"></p>
+    <a class="jump" id="jump" hidden></a>
+    <a class="jump mine" id="minelink" href="#mine" hidden></a>
+    <p class="keynote" id="keynote" hidden>This link does not open anyone’s own pages. Ask your DM for yours.</p>
+    <div class="lens" id="lens" role="group" aria-label="Read as"></div>
+    <p class="lensnote" id="lensnote"></p>
+  </header>
+  <div class="panes">
+    <main class="road" id="road"></main>
+    <aside class="book" id="book">
+      <nav class="tabs" id="tabs" aria-label="Pages"></nav>
+      <div class="find" id="findrow">
+        <label class="vh" for="find">Find a name or a word</label>
+        <input id="find" type="search" placeholder="Find a name or a word" autocomplete="off">
+      </div>
+      <div id="bookbody"></div>
+    </aside>
+  </div>
+</div>
+
+<script id="data" type="application/json">{"name":"Aelthir","party":["Soren","Oberon","Forte","Makir"],"sessions":[{"n":1,"lines":[],"title":"Lost in the Wilds"},{"n":2,"lines":[{"t":"A case of mistaken identity."}],"title":"It was not us!"},{"n":3,"lines":[{"t":"Damion Redstrip comes into the story.","g":[[0,15,0]]}],"title":"Damion"},{"n":4,"lines":[{"t":"The swamp, Whispering Falls and the Pool of Silence. All resolved.","g":[[0,9,1],[11,27,2],[36,51,3]]}],"title":"Into the Swamp"},{"n":5,"lines":[]},{"n":6,"lines":[{"t":"The Magic Show, and the Stolen Voice."}],"title":"Onwards and Upwards"},{"n":7,"lines":[{"t":"The journey to Steinn.","g":[[15,21,4]]},{"t":"A kruthik ambush. Forte took the exoskeleton, spike and 2 teeth.","g":[[2,9,5],[18,23,6],[33,63,7]]},{"t":"The Signet of the Golden Stag got them through the gates.","g":[[4,29,8]]}],"title":"The Sunset Domain"},{"n":8,"lines":[{"t":"At the Guild of Music they found the smashed cases, the S on the walls and the scrunched-up note.","g":[[7,21,9],[79,96,10]]},{"t":"They did not understand the address C 23 yet.","g":[[36,40,11]]},{"t":"The Silence ambushed them outside Borts Bizarre. They killed all three bards over five rounds.","g":[[0,11,12],[34,47,13]]},{"t":"They bought a Wand of Smiles.","g":[[14,28,14]]},{"t":"They ended the day at the Rock Wall Inn.","g":[[26,39,15]]}],"title":"Adventures in Steinn","who":["Soren","Oberon","Forte","Makir"]},{"n":9,"lines":[{"t":"At the inn, Eggald pointed them to the Forges to ask about the note and The Holes.","g":[[3,10,15],[12,18,16],[35,45,17],[72,81,18]]},{"t":"Eggald also told them the Duergar 'use' the boggles somehow, and that the Duergar have their own separate settlement.","g":[[0,6,16],[26,33,19],[74,81,19]]},{"t":"At the Forges they bought a Sunblade. Soren has it.","g":[[3,13,17],[28,36,20],[38,43,21]]},{"t":"They got nothing out of Glum Dorawind.","g":[[24,37,22]]},{"t":"They met Boggald, a worker who lives down in The Holes at K21-24. His wife is Baggald.","g":[[9,16,23],[45,54,18],[78,85,24]]},{"t":"Boggald explained the addressing system, walked them to Rockfall Tavern, and offered to take them down for 20g for two hours.","g":[[0,7,23],[56,71,25]],"deal":1},{"t":"At Rockfall Tavern, Forte won a dance contest.","g":[[3,18,25],[20,25,6]]},{"t":"They found Salka Grindlow, a dwarf who lives in C.","g":[[11,25,26]]},{"t":"The barkeep gave up what he knew about the Wyrds: they only appeared a few months ago, money silences questions, and they live on the first floor.","g":[[4,11,27],[43,48,28]]},{"t":"They know roughly where C 23 points.","g":[[24,28,11]]},{"t":"They decided to skip the meeting with Boggald and go into The Holes alone in the morning.","g":[[38,45,23],[58,67,18]]}],"title":"The Mysteries Mount"},{"n":10,"lines":[{"t":"They sent the scouts first: the sphinx and the blink dog went down ahead of them.","g":[[28,38,29],[43,56,30]]},{"t":"The stairs down to The Holes are 60 ft.","g":[[19,28,18]]},{"t":"The blink dog mapped the route from the Rock Wall Inn to the North Gate, so they know that road.","g":[[0,13,30],[40,53,15],[61,71,31]]},{"t":"At C 23 they saw shadowy figures, and Soren's Sunblade lit the whole place up.","g":[[3,7,11],[38,43,21],[46,54,20]]},{"t":"They barged into the base and were attacked. They won."},{"t":"The Silence bard and the bulette both died.","g":[[0,11,12],[21,32,32]]},{"t":"The sphinx went down.","g":[[0,10,29]]},{"t":"They found the half-written note, the plan of attack with the Crystal Lute circled, the prison, and the kruthik remains.","g":[[15,32,33],[38,52,34],[62,74,35],[104,111,5]]},{"t":"They did not leave. They held the base, sleeping in shifts."},{"t":"They dragged the bard's body into the cell, propped the bulette up in the corner of the main room so it still looked like a guard, and rigged the torture equipment on the body to hear the kruthik coming.","g":[[52,63,32],[188,195,5]]},{"t":"Forte found a bulette pup under one of the beds. Makir has it.","g":[[0,5,6],[14,25,36],[49,54,37]]}],"title":"Into The Holes","who":["Soren","Oberon","Forte","Makir"]},{"n":11,"lines":[{"t":"Soren cracked the plan: The Silence are looking for something, and the guard timings on the stolen sheet are for the place they want to get into.","g":[[0,5,21],[24,35,12]]},{"t":"The courier came: Hosh Ashby. They took his note, gave him four silver and let him go. He ran out through the hole in the cell.","g":[[18,28,38]]},{"t":"They left a note at the mouth of the hole: 'if you wish to know more come to the Rockwall Inn and ask for Alfonso.'","g":[[81,93,15],[106,113,39]]},{"t":"They took the robes and left.","g":[[10,19,40]]},{"t":"A forge dwarf, Odirn Anvilrew, pointed them to Baloc for kruthik knowledge.","g":[[15,29,41],[47,52,42],[57,64,5]]},{"t":"They worked the rest out: the guard times are for the Guild of Music, for the room inside it that leads to the Crystal Caves. They do not know which room yet.","g":[[54,68,9],[111,124,43]]},{"t":"At the Guild there were no guards outside.","g":[[3,12,9]]},{"t":"They spoke to Serious Bluetown, who will put them in front of a higher member of the Guild at 9am on the 8th.","g":[[14,30,44],[81,90,9]],"deal":1},{"t":"Oberon threw a mug at the gift shop clerk.","g":[[0,6,45],[26,41,46]]},{"t":"Baloc Mordrid will come with them to kill the Hive Lord if they bring the stone.","g":[[0,13,42],[46,55,47],[70,79,48]],"deal":1},{"t":"Baloc gave them two guards, Begod and Biruid, and a note to get through the south gate.","g":[[0,5,42],[28,33,49],[38,44,50],[76,86,51]]},{"t":"They went into the southern tunnels, got through the combat and came out with the stone.","g":[[19,35,52],[78,87,48]]},{"t":"They levelled up to 7."},{"t":"The Pipes of Haunting have been improved: Frightened save DC 18.","g":[[4,21,53]]}],"title":"The Long Cave","who":["Soren","Oberon","Forte"]},{"n":12,"lines":[{"t":"On their way out of the caves, the party found three rocks with hints of gold in them.","g":[[47,77,54]]},{"t":"They met Baloc at the southern gate.","g":[[9,14,42],[22,35,51]]},{"t":"Baloc named the stone: the Darkfire Stone.","g":[[0,5,42],[12,21,48],[27,41,48]]},{"t":"Makir's bulette pup is called El Dorado. It can attack and return to Makir.","g":[[0,5,37],[8,19,36],[30,39,36],[69,74,37]]},{"t":"They met Makir at the Rockfall Tavern.","g":[[9,14,37],[22,37,25]]},{"t":"They headed to the Rock Wall Inn for the battle of the bands.","g":[[19,32,15]]},{"t":"Forte had a one night stand with Meleanie","g":[[0,5,6],[33,41,55]]},{"t":"They won the first round."},{"t":"Makir knows the route between the taverns.","g":[[0,5,37]]},{"t":"They subdued the man and got the address of the dead drop: SW Road, 17th block on the left, usual street, bakery on the corner.","g":[[13,20,56],[48,57,57],[106,112,58]]},{"t":"They found the dice.","g":[[11,19,59]]},{"t":"He told them they want to destroy the Crystal Lute.","g":[[38,50,35]]},{"t":"Forte went back in with Alfonso.","g":[[0,5,6],[24,31,39]]},{"t":"They saw a shadow on the roof. Faerie Fire showed nothing.","g":[[9,17,60]]},{"t":"The shadow killed the gnome.","g":[[0,10,60],[18,27,56]]},{"t":"Baloc will deal with the body.","g":[[0,5,42]]},{"t":"They went back into the tavern."},{"t":"Forte told Alfonso what they did, except the note.","g":[[0,5,6],[11,18,39]]},{"t":"Back in the tavern for the second round, they won!"},{"t":"Everyone went to sleep. It is now the 7th."},{"t":"They went to the forge.","g":[[13,22,17]]},{"t":"Makir got the weapon of warning.","g":[[0,5,37],[14,31,61]]},{"t":"Glum took them to his office.","g":[[0,4,22]]},{"t":"They accepted Glum's help: 3pm on the 8th.","g":[[14,18,22]],"deal":1},{"t":"Glum gave Forte a chrono device to make sure they are on time.","g":[[0,4,22],[10,15,6],[18,31,62]]},{"t":"20% off the gold rocks he produces (500-800gp of the total).","g":[[12,22,54]]},{"t":"The Mining Guild is in the south-east of the city. It is not a big place. Most people in the mines are from the city.","g":[[4,16,63]]},{"t":"10am after the forge.","g":[[11,20,17]]},{"t":"They are going to check the dead drop and speak to the Mining Guild.","g":[[28,37,57],[55,67,63]],"deal":1}],"who":["Soren","Oberon","Forte","Makir"]},{"n":13,"lines":[{"t":"They found a satyr called Marcus to give them directions. He was drunk and took them to the Rockfall Tavern.","g":[[26,32,64],[92,107,25]]},{"t":"They went with the Wyrds and discussed the mask.","g":[[19,24,28],[39,47,65]]},{"t":"The Wyrds told them of Him in the Shrouded Mists, gave them a shrouded stone, and sent Berund to see if the mask half in Makir's village is still there.","g":[[4,9,28],[23,48,66],[62,76,67],[87,93,68],[104,112,65],[121,126,37]]},{"t":"The Wyrds may be able to help them with transport.","g":[[4,9,28]]},{"t":"The Wyrds' house has an anti-magic field.","g":[[4,9,28]]},{"t":"The Wyrds are very strong.","g":[[4,9,28]]},{"t":"They entered a Fey Contract.","g":[[15,27,69]],"deal":1},{"t":"Oberon's part of the contract: 'Any information found about the mask shall be transmitted to them as quickly as reasonably able.' In return: 'If any information is necessary for the obtainment of one or both halves of the mask then an audience with the Unseelie court Archfey shall be granted.'","g":[[0,6,45],[17,29,69],[60,68,65],[218,226,65],[253,275,70]],"deal":1},{"t":"Makir's part of the contract: 'Any information found about the mask shall be transmitted to them as quickly as reasonably able.' In return: 'provide one way transportation to the material plane and a way back for Makir and one sentient being.'","g":[[0,5,37],[16,28,69],[59,67,65],[213,218,37]],"deal":1},{"t":"Soren's part of the contract: 'Any information found about the mask shall be transmitted to them as quickly as reasonably able.' In return: 'If any information is necessary for the obtainment of one or both halves of the mask they will not harm your parents without provocation.'","g":[[0,5,21],[16,28,69],[59,67,65],[217,225,65]],"deal":1},{"t":"The Wyrds gave the group 75 gold to help them speed up the mission.","g":[[4,9,28]]},{"t":"Oberon got a Charlatan Die.","g":[[0,6,45],[13,26,71]]},{"t":"If Oberon gets Fennick 3 more people to buy a 100+gp item, they get it half price.","g":[[3,9,45],[15,22,72]],"deal":1},{"t":"The bakery is called Big Old Bakery.","g":[[4,10,58],[21,35,58]]},{"t":"They bought Forte a pink cake with white lettering saying: 'Last Night was Magical: I will be keeping it ;)'","g":[[12,17,6],[20,29,73]]},{"t":"They headed back to the tavern."}],"who":["Soren","Oberon","Makir"]}],"ents":[{"k":"p","name":"Damion Redstrip","id":"damion-redstrip"},{"k":"l","name":"The swamp","id":"the-swamp"},{"k":"l","name":"Whispering Falls","id":"whispering-falls"},{"k":"l","name":"The Pool of Silence","id":"the-pool-of-silence"},{"k":"l","name":"Steinn","id":"steinn"},{"k":"c","name":"Kruthik","id":"kruthik"},{"k":"pc","name":"Forte","id":"forte"},{"k":"i","name":"Exoskeleton, spike and 2 teeth","id":"exoskeleton-spike-and-2-teeth"},{"k":"i","name":"The Signet of the Golden Stag","id":"the-signet-of-the-golden-stag"},{"k":"l","name":"The Guild of Music","id":"the-guild-of-music"},{"k":"i","name":"The scrunched-up note","id":"the-scrunched-up-note"},{"k":"l","name":"C 23","id":"c-23"},{"k":"p","name":"The Silence","id":"the-silence"},{"k":"l","name":"Borts Bizarre","id":"borts-bizarre"},{"k":"i","name":"Wand of Smiles","id":"wand-of-smiles"},{"k":"l","name":"The Rock Wall Inn","id":"the-rock-wall-inn"},{"k":"p","name":"Eggald","id":"eggald"},{"k":"l","name":"The Forges","id":"the-forges"},{"k":"l","name":"The Holes","id":"the-holes"},{"k":"p","name":"The Duergar","id":"the-duergar"},{"k":"i","name":"Sunblade","id":"sunblade"},{"k":"pc","name":"Soren","id":"soren"},{"k":"p","name":"Glum Dorawind","id":"glum-dorawind"},{"k":"p","name":"Boggald","id":"boggald"},{"k":"p","name":"Baggald","id":"baggald"},{"k":"l","name":"Rockfall Tavern","id":"rockfall-tavern"},{"k":"p","name":"Salka Grindlow","id":"salka-grindlow"},{"k":"p","name":"The barkeep","id":"the-barkeep"},{"k":"p","name":"The Wyrds","id":"the-wyrds"},{"k":"c","name":"The sphinx","id":"the-sphinx"},{"k":"c","name":"The blink dog","id":"the-blink-dog"},{"k":"l","name":"The North Gate","id":"the-north-gate"},{"k":"c","name":"The bulette","id":"the-bulette"},{"k":"i","name":"The half-written note","id":"the-half-written-note"},{"k":"i","name":"The plan of attack","id":"the-plan-of-attack"},{"k":"i","name":"The Crystal Lute","id":"the-crystal-lute"},{"k":"c","name":"El Dorado","id":"el-dorado"},{"k":"pc","name":"Makir","id":"makir"},{"k":"p","name":"Hosh Ashby","id":"hosh-ashby"},{"k":"p","name":"Alfonso","id":"alfonso"},{"k":"i","name":"The robes","id":"the-robes"},{"k":"p","name":"Odirn Anvilrew","id":"odirn-anvilrew"},{"k":"p","name":"Baloc Mordrid","id":"baloc-mordrid"},{"k":"l","name":"The Crystal Caves","id":"the-crystal-caves"},{"k":"p","name":"Serious Bluetown","id":"serious-bluetown"},{"k":"pc","name":"Oberon","id":"oberon"},{"k":"p","name":"The gift shop clerk","id":"the-gift-shop-clerk"},{"k":"c","name":"The Hive Lord","id":"the-hive-lord"},{"k":"i","name":"The Darkfire Stone","id":"the-darkfire-stone"},{"k":"p","name":"Begod","id":"begod"},{"k":"p","name":"Biruid","id":"biruid"},{"k":"l","name":"The south gate","id":"the-south-gate"},{"k":"l","name":"The southern tunnels","id":"the-southern-tunnels"},{"k":"i","name":"The Pipes of Haunting","id":"the-pipes-of-haunting"},{"k":"i","name":"Three rocks with hints of gold","id":"three-rocks-with-hints-of-gold"},{"k":"p","name":"Meleanie","id":"meleanie"},{"k":"p","name":"The gnome","id":"the-gnome"},{"k":"l","name":"The dead drop","id":"the-dead-drop"},{"k":"l","name":"Big Old Bakery","id":"big-old-bakery"},{"k":"i","name":"The dice","id":"the-dice"},{"k":"p","name":"The shadow","id":"the-shadow"},{"k":"i","name":"The weapon of warning","id":"the-weapon-of-warning"},{"k":"i","name":"Chrono device","id":"chrono-device"},{"k":"l","name":"The Mining Guild","id":"the-mining-guild"},{"k":"p","name":"Marcus","id":"marcus"},{"k":"i","name":"The mask","id":"the-mask"},{"k":"p","name":"Him in the Shrouded Mists","id":"him-in-the-shrouded-mists"},{"k":"i","name":"A shrouded stone","id":"a-shrouded-stone"},{"k":"p","name":"Berund","id":"berund"},{"k":"i","name":"Fey Contract","id":"fey-contract"},{"k":"p","name":"The Unseelie court Archfey","id":"the-unseelie-court-archfey"},{"k":"i","name":"Charlatan Die","id":"charlatan-die"},{"k":"p","name":"Fennick","id":"fennick"},{"k":"i","name":"Pink cake","id":"pink-cake"}],"more":true,"priv":[{"iv":"jaw0D5uHKFwBJK2o","ct":"VKdPxoJUy4rbVo3_kx0sZQsKnQRRots2QEo-SWwSmXJ_IRaH_xCAm1MP71uCxETtJeqlQ06yCRXKCCo-OOfcCyrdtN4PxB4j8fNXXoZZKDMtM0Kgax0dbYDaShids196xviB4dmpg6ZIyYnX2hovpuzzYh2LKs1innOpNcIYJm87LHw5WiTUzWup6mKmJtk5-yM_KKGNADCe3LhdCkD5GVL74CjqEBYRkCvE-V12xTg9CWxik2rSp_Bg0M6VxHTO3yJsEERJ9rkIAYEuVfMVOpw-BgnfAfC1lj6BqEJpuviBPwFIy22dfwZAfW-oz41XQlkc-niqKkcjKOd1KD7TyRA7js7XjFGosvm7Dk5FsNaZ944bUGCzn-xGO_X0hdQ8s5C9eWENvgYi-lBpcx2gcC40J9Ydz1vdLOBeokOEwIV8tW3FFS_m97VD_N36k21AgvzSFPl0VA_7k3GsRCZWtmv7_RF2SLsTDcRsBXoj68lj9vJ0UZ2rrlj7Bx-OzkZLqHFfpV6ca6Qj-Rd6UqJzAquFKZ2ys3Tdh3mqlzWX8STS1wUk8WGlZmNxHXjNp4njU7kiB9Xat_zh7h-9l_VQ5UVEG43aoUclipHbL-wincC11BnJZsaKQtaSdV_mHZ8W1JYxL0_Me4xv5pXSvyxpqtJQmHDjATOUJr9CjqTgP3TLApMNAq6-uZQZrUkMpkMIYj-KHiMSYjbmanzMEUjQaX5CgxjipqZbo11ceKuE_URvtGXNzl7vmzt0KwAj8EwXgZPNcaaXfhcBRe2Na2GpkVhWRjMNEj3L4ljZrhCm_EoSOKldYR4O1uwpLAarsh82HvrhyJiB6iqF9Tera37XTddv65o3InRr80cY4_m3vHeBj3_Eiv9zmo13T4cfsK9CbUKqGcQgICgUm6bLWg00n6MYwMo47dScG1ss5PAf23wFWcC5_Q9eiR1DmBTCW_6ygbCtDGKMpx4K6ZsHXOuvCmB2euBzDYgHAgm-5vtdV9_XPA37zzCAKwi0IwPwqtCnohJclq5_CiXVoVGptawrJ3hcu0LJ840A24kaRglBlV8VNSsTMh5Y9KKeC5JRNGENRaq5EnOxKm6OnTyvDtLiObfVCWVKVPMz6KXNOfTekBLpbMKwmFJbaquOvyh4k02YTkDnBLnitOA99DNBBnEKP3tcxxSJzmuFmihS6r4hYweX-eGylOlvA_TQ0EZ5o62wr-xgKIZt85SJ0SAS_Q-J4jBPlDsCEtonqhVN2q0ojLEU_-h0VcaLnyizoI-4iP24cZSTIcXyusDh03Cu_HL0JDmlisafXKmTGywlgqx73TKcbItatFFSb57pl9E_TM0Cz0WREooTrYQK3bnX8-POs_8rQF_EJJ9QA9Ev-z--09lSHHRB6c9Ab3WAybhFxpJdi73Mglf1TmEQytVAYfuatKElkhDn6vDxc1FlmDqkxcVyKO5hmGCzFh9L8HmpnXVvZz_mVat75py6NjIL2WBe-2w3FcXg1bQThPTrMH6qCwJx7MkHgKoGIoBOAwNg5sLrgioaxZsjX_7qGCE9EoOx3VvTY6RbKFOykE57DTNffo5QW7wyqFin-BX2Rd5u9uryEpX2-dK5XnIdJgJpg6tEfsKETTv48h7eYX0xDRCQV0ZcplHY6nE9Ne0LNMUB-FPB56gJG2DhSohVk6eGB_P2SZP97XXe9t49hPfHoTkea1xCZyWYB7wEtnOgsa58YmRevG4PHyPsqwKXC98oul0RCwgYuvQ3qAhQrvvwi71vsk2YnBPYhEPPs1P90zmPeQPrIRdcaP0MNRiWqiw4lXWc-8xQRrlqrG4VZh4T8ZN6hDfXSNLik1n5Jax41YZdqq26VwOeXeqC0erjwanAZHutMkaiUVN9Id7mkmEzRzZwaGLqfGrzyfobnQ4B8Lx_BdtCkRUK32Hy0tGm8bNg2O-sULb59cRymHDWeXdVI2si0BvB_-IFVOAN4zfXM3Gnz6CoiyMTD9TqAICxhMZAoCOTSNm5pxi-M6cZHrfieqsp5yPw-Qyp7lgHhg4ly_IIlhJOKqolx6-dtbehSe8EcmKwMwQq-vaF6fxSYrpYWqqYs2uPeXAMji_hdSAGItM6wg_MJgKOuQSPHG4leaE01Du6jOdv4j8hX8YtNIYZAKE-oFFQPhKmuWOa1cQDRSVcvUxd5nsLlb-HzAolLLDdvcR68z5xcJ7tHkgd-tZdJMeO0gFQuN5uYrLAEqzFhkJKwzmLxPYNQH3sZo15wkjbZk6zxl5HlBaGEioKMEG1XNvOuYuRm03ywM9jYOEmk_nWJ229D6Zr8ZM4qZOgEbIpFMzGvVjZlUU2OrN-8_pugx2ClOzyHNLBaLO7TZ9jMLVNwSXaUbvesOXh6A-sjo-PaKb8Hv2ycJq02YqLHBEiaHOAjytb1AYnIVevuREIcfFWnIuIUrIorxfZoSD1eJEBjKngXb7VtVw_0O_AZG8APEMxuz6wIhUgSYohgl64zGFR320HtUSs26gh_k-iIIpw1qom8q1Yi9znSz0P7Hp2QvWd4YmMUtX6SwL95ihD4uYYQaQ2S8vA_5oov6fV-Lj8Jw3QCK0NkTxq0I9UChtCmyYm0oKdfIiPcDgb8ak_K_cN-lr2MqnspmP3pQ4-9-Crpv1qs6Uu-bQtM6qUNTiHotno1FvZhgiwOm7DTImh8BrzN0UWSoapze7dfmMqjAZOsAEcr4UrPSxJY14PMNfooDK_TfyeTCcbIf_IRP1KW-m6Owun"},{"iv":"xfWD8pU4lMz098Sw","ct":"yYARdPueHP8CxWiBXG0XzfA4KQlLEDV63sW4gBswjpiMcZuGvEYnXf8VsQtGkfHT0Xt1te7qKdfh6GDwM6jSGTGWinirgJLFDZzGXpF9HzDfLJ4qN38JJUbSPdNGF-po_QB3rDh5iQPkjRppzcZLROk-RBsKuwJhNDRAi4RwRfPS8WsEtqCfA__BrWVZaP3GbHZiQIFe6Y2vVI9opRjvswJ6ABR2KxSk9c5tUIuHyy3TCSBUl2b6upFiOxEAa2Olc8Ab4ZLOofTt1dmgPJSRUlUTnQAOv6PcJB7-xulruv0qRA1xRCl4Lv0jwg4WblZFaIzOorxrQSZmlvFI6hV4vAD43ATUI5fB96JVLN0-zBMLCEfmU3v8pEQ1Z7vOPTGdLvKmKadqowISh11LXUi2W3QxSyq7feRyTAJO2G0roGU4w-4_tar1JE-YZDOylcsguQFMRO05pcLTQ2kejrgviboJlaCopjTcLOOiGYXEMrMFLylAxPUf_1MfuZuuBpnEH4EBlLAW0MfV-ZX7R-V0C-XgS7u3RRBITTVb2F8usSJOciJHbcx_a7wrKXiDHdyPyelkp-jjC9-_1OcO4vadyLiChAAyeSk_CU6i5rxyUCpInoak_ato4b2tVBPbeQ03u2tyrwT5bocNs9pKyof-s5PV7_ln5fp_dQbJMUI60nwfHUc3hWUKAXGnqAVZoq4JV4sq7FhRU0zSx4_I_q5PRSoXl8GhmltHc-avxrGdN1syMOQsdXSjpaZK1k88dGkhz_YTvnead-inuS-vxRWYs9EoS0xLfh58HT1FrOhEsjc-wt55X4d5CIujM2_zsAYg1kGrp2aQoVMhLkPouYb2JUDmehR7krSZJ-d2aVkweLmjX2BAvTx_p7CkdlN35emtS7naZZT4wsXRMz3dqSS_LU2tlRTU50KEYJso9muVrTBHQ-yx2A_kMHti1j3gN8y8YJOpx0S99clnUgMX9Uw2IUvnezfEWnu31v9lfwoi2-IWzgtTvQTdrmXCXMPDObDlrgZIXVWgy8tXia0fUdPJbnTigvKaB5DotauMRwNIk1cUKJwbrEvlmz_OyZupqBYu-i7RSiAaNg-pungOC7f35b_Wn7sAaGy33kMtpEqIp4a7Q8p-_2T4rdswlv_q1VdXtlBAzuoEURHd7g-Xl6bcXkVTq-3UC8QruK_NKl17mdRo8xMFfUigA2_jhQn4-yJpSutktf7ANfIprRlsH96vlM7qLPP5P-nPhHsvO4s1L4shF1zA4E4xw843p8J3rWU64o9ytpEpM0WsNisACDFlnVHJjq78fYy7r6aGwft3drQ6Q1HQvGtkV3lsO4b894YbNigNBSbKRHLkUuup_L_OLSo6F1gr5CLEpXu57IVsKK2k-TRiq4eKEUr3DQiJS7STz1l8PR3OthcyCkI8wjhgGMkcZ2fQhJneZsPcgKaOPVMBiymhPVqviGiINotJu61SiGeybGVyX5qDJt8Hqdz9MiPmA3p-wFlJ5wopxmmCifwbB9DeMkyGS63Ty5pmU7RRMtIuU1jn1kL3G0F7LEvjjsA4iDSQ8OJLzUv_vr5VVlpCxsAg2O7_9GAEe3uJpQlH8Y-BN1jiBXPcXEDJYmpDRMefDpZQp2L4bPsdLTkW81-LfgJ9KxrvHb1ir8uSPDeMhkV52dBPHdMF911iciRRZcn8q3ari0KLAst4MFm699by9p19-tHs-zDNeZX04uYzrLSUp0GOeDg1OcsiU0GRWlMIytAeqKVs4qTXXmRSN8P57b6shuB2Ozz8WiU05AKoQoV5pQAWvF9yUToEC3snTKBmfaCnqrdgzA6hYs1rS56wWa8MUL4Gj2cgH_gqSYIRpB554eQyFwqfuutLOsNW4sW2g6Lasadod024VKRPj16b_k7hiPzcd83so2vQTs8UnnDwM8Gqyw5FxVQo8GQBOY4NJQW14BOKgcqvF6-cVPZnxcW0xCLq5zCcjOhXeiiLb_QS608VBpPLu990w0vMSYf1BO7-fOe6_t915zVZTLDnIPk6Eo_2wSrHSkWSua-x2v7Xt_rYnDCq84PP0vvOtQUv9UVTIXKv4bHARpK8TVvkg5Ckb3RMAr4CtV7HTla3XPHNkDndBjzjHmOMqWQRg1XTGcSW2LD5whPxH7gCqX191ENB3H9G04syKgWr-BuGVnroc0FE87-3tZOxWambjPoQh8eQbZAPHo2o4V8bp2oXb77TmB3bdoTEB94laL1aK6L7ej6TOipsPy2FZAjNKtQzMBQEmxm8KpF3bOt5TAv0L-Is6RSigAm7-Na9K-2bEj-sdY1gPO9iVq2vbpq0fkR1LWBaUCgg2gKekEkfPdxjB9EhTpsLhnYCa8Z4oxxlWvchc95qzMNRTUgT_znb9Wkbs6bZQWBsB4Uta2SEcixV-4Q2nj670WhjrYIisbFade1OZsgxGEX3SUCRbnnWpUqZMbjONDd4n1QxbvBhg9f020imAwkK0qXOwXIWb85ZSdOU3qH_4hCntcwURvZlgvYfUdAJ5bPQj12gjuGmGPrx4ntbZRQ8nqDh0iL0OCyTX-XV4WEAXDsnK_gpabDe_SE-4rtvZgMN8Mn5VVunq-IrpcU-2ajPM3cKIRHvT7plYdxlbfl9ts8AYxFVh8sGX1Y8oZiegfJse9NZsFa_K_AHk8OKPMNlYVHDbti_62XAANxj9eOxzIZmQct2jb4tioq6hczcNDkcEAyNJcNJ7Y6Kcja5HA_TDKlj4jY6Aa07"},{"iv":"nC5essoXsUsu3Umz","ct":"v1DHg5o0UDvobhTSLrTrZkL8DMYBoETUpCbpzn8X1CLR_T9OSccmcOR_njUNv0L0NOA0x1tFEqcQ-KylCvDOwbuo5BSowt5LXLBS51tWaHQIfhPBeOM5s08n8D9-AKReS3gkdCptzlZIDBedy33t98TrVDyblLdK3keYzmpKPHi43js52YwSTIzRKs5-R50iWJqz1ZmyUrGJMKwzcSNYgi9QfC8VwJH3IrrOOaG2Wttx_ES6mhSNv1dtHFPp7VBP_vbNQbGglKj0k0faVjJZsyGmXxAnjUSYn9Nw3LGyHZ7ElY-kxVZ09jFKB-w2iT_XY2-s0DKL3_Q4c0uxXogx2B-QUVpmfDloLTOLBSQaybWeZ998qVWMBE2tgseizAgzElyC8GyFk9L1eH-fgACQ6BTmVp__Lwgme4vIpqqnOFp4Jltur8n1Q0seC4Ajs7DoEBpWwWqrzksfb7cCvzGFz58znaL_3JXAtH0yhfCxFz6eTF1e4d4c6z6mjEWuNqVxP87V1daH3cswoVn4sUb4-rIpopfTbSfNeXDFkfHtpcYrSjIShoK7IVQuaSI-jNIf1jlpGlm1pijKG7yeckcFbrHimAFX1Ivc9yuUG3zz1TcyYsIdPdaAKxiqeMkzCdf9truOLOOPo3zMlnBQ8uv3Nbl6W1C12dSFW27kXjnrSrVOIJIYSc_7UYuLryUUi5GCeAqT4Ptv-Ia_DaiUSl7eCuGAHt-FvdR7FYaF8IiuEp4lB4sQP8U1Gz2iCcXH9mneAw14V_HL6OJhYlHOUg3laI_i0o5ZMqNQJcGZjx46nXGcMP9zi1GihOpo5xs5xPi6LGFOAbBGhnBpwIJXgyQhU0E7aQpIb8Vo5v0aCGgnyEvA81z7FGBIWjks_PyiFbxNxROfbTi9nTJLq_KctxohABPZ36upMAH4QA_6fIcaA34K_ST_ELSWtc75bwquhtk7n38vESwetvs53loZjUG9smt5Tb0_gR7Kukgb7n9JSrOaRpquGF_6AjwMxaUFCvhkYdmqmkpx40tlg-O7RTUFxO4KJNiCn3DXmKdAlJNLtqZ98MJc_B6V9Sr0ZDHwgEt_Xf9SAFXjHwmPTm_HDKht2pXTrhl-3806rpVOIkAKLtD_gVmW3yuEXsU_Wz5rhc7MZmi_BBXus57yKwBeW-K7JjxS7WqZQhZavVCbl3NLXRAsZ1zPOi5maKMIfxJ5AWX-tthr5vmxk8ZMhFJuLZ0C08vfOTv7EayJUFzE8Ji94Q29J6y3FApNFXnS4SkZUVDXwWmGHSh6Z8LELsmTDcWmCYbOmN6FIHVXvAawbTVdRD3JtFGnPDyZNhE_0oiBCgmhCcXqNSjfj66eGjEnCVmb9g_Suz_dkzPK2FqQjye3T36h50u1l2Bmhya0EvkgPRfP4EQOG_SrtI_mjPvVf0CX85yK1SIMzd5rYLHVzuvkK-CHhLErMy0eZUN2py0REWmp903RGAnl0ZxNyXbuiJ54sQbma5BwaKJxQno_FJ5Cz4ilHiACj5RMpRIR8Qd33WKLNC4XZcs31GLAh7inqu1qq4HG1wm9flyaJhazwxylfu9YKSQE_ATbpXhoUVhnOnsPk10KeIITE6I8PVMgCploZ-54VPqTODvo0bd-oE1UHK0QwoeUepGLV9kopDutsS-sBUB5sg5SLz8spzOKAm3Yti57NCZCi6d9_sS56pPXJ3EIxNtqiWEHDWnvfrxfuEb0KtQ-52XygfeNfKSgtBCYcO2o_U8TdVv_yStXAj2k_dD8tJ47hEuHXQ55l-DJhAGzPXtDi170TOSXJWMSGAS5gOzYyiz_EO4dBZkx6xOV2orxLyGE9JSWHWXimJoRUpQUaVIsBw1E5Fkj29wLkGDz5LrMo9WjAvEV1knASb2TDWCqQFLyT1t2W7bBK0J3VxiXVrwkPhpGGrIu6dXrNvWX1DnbEquDTBMrFirIzAnKCH44k2VNuKBaS8uIFp5TTdJyvd7oCgdZe6quut27Mgni7cONAkfpYcXHq_PxhW21ujKjUDxNHhx7aTedY6nzr_Ec80gMrxFNZtxHKkSOPbYfC6uEFLVvAweN3FfmUYi5jTH8tyQZ7R-hJkfUtycIZJcxuEY_isvYUQshfKrKMpmMiovBVl-70CoIV_PSv-KmNVuZFZ4Z3DIASj7l0V3ZTmRyAE57YXlDfb0f5xucBGln_WHVwTrzNnarOm-0uciZI1GPecV6poQgUWKLas3N9lj0KPH6_bjMoYmx-Bi3lJl8DTVujwydadbopR7EAY-9aO9rEjQ6rYbcZVHml02YmdW6d0MTlOLWrPSfAfzrCtBEZ92WQ7YCUa-rnJbU3FaS4-wtsLUB6MDIQerAgkXcn8L3PM1k3yT0uOb7vAcDu4953cl6JsD4MCAW_0wCLlT6ThcXZqPns6XopbjjtvTXrhjzg9DkJBtxFDLAizCzq4fPHcjFPYnx0TGQnvTNDDh3pBEOtWLc9IVNqUJWmQCfxNeytNH4Y7ZkBixIoP0MDC29H1Cvco3DILtfLc24eaQofAUdSsPEGdyhi6htdyikZfk6IwwI3c5jtDKVEg7RCCo-XUKPXaX-bycKT715jANJEm9osNqK7JAJnaq4ixpPdX4GRZ0cOGVmvluVi-nKdvZvyWH5c8xRpTvD5HRoIq4WMVbMoW6p8SHkxtan1QqfNauXZ_gZrvL233ErtWAGqj024afx-TP7lcas5cZENNtM9urIwVKSN_d8zWt37gNoa7xA"},{"iv":"bRaaNxv3TeAws03l","ct":"-dPo6HVLVP1i6PXdlRvIFsVt0T0-0Zs2osYcUpd85r2NrRBpmOk67APY1vyFGeIRKfFKVesESRMJdgOUpdBB5QSKJDc7nLNtk6KB-78a4q73Co_KHGBs1mWNA9xbrFHTRBy0Ca1Etyf1XYh5-nHIMTgOr2fbA4G9AgrEZ05dYAv1bd6nn2keZyS2nP5WYLKbGQ8WxypjJ9Uw1wNYMrm3OkY3hOED3RkaCTSzyGASKioUzK-iPatWOI4eqaFtgpG6neKc3uI5tmpqqlMIMAJ2VKaAtONgeKOL4PPqiqUb0DrzcZqazIX5cSVV7xr4r3T6U5mvYW5P0pCRbErCSuAL_lTFPeQdFJWU7Wnp7pF1VIrLEy3GEIkkuqc77lm_wQOf0kzcNticjT0vsCCD-dR-EhKM2PSRBVL-WChZC-CYoRBgK3HXdx7bhJ_KWr_6F4ftQRE1SlG2B7Oiuxr2IChWyaETEqy1EYxY_ZCN2sCyNjy4yKd5D-fyrnfzsO_xNaBQEc_hMU_WHOtKLeeMwOuVGjr3c35ykvuTgIhA79nsZxVYsLBkprjM8o26AKX8R97Yzq3kvHDkAVEm2mP1YM0H8DuuIHHydgkcXCzaUw8VA-gwdoZZA1hbBGQaQf_JnnT2IBnbXCOdQkXt6Xg6L5OYELEDJm6OL8XqRp5OrDkJgDKm9xn_HHO9o_McOpOYecgpyQSPzj7iR1PxjzVEX6PvYuq9C4jU1B6artipIL2aHucZDup_gxXZh7R6hXaihDKf2DW5cw6KR2L8oiZIS0Z-wF0LxzWbtQWU0oIg550W7oBbmWpbv8ddreOTMEje6oZ-pylNzKz8803hWHVhwMB28uCJ_tqNZfiXy2GlWDAqpUReTo111vjzfRIQ54BbS7afuT60oWRJ79seqwiDvaQ-n259Kqzs6RdoE29zKw9sm3K7EBAYKa0R-eCpwIzds8a_cstG9tsF2k1jgI9aU1tOStM7Fzoql3ZkFoJoAe4jCAw3-5D8ftze-PYMYW7qvZSZerTEAWQp2z3ywmmAc_HZXVF6zfqv3pgZzpRAzb5u_DCEWdk4rkkIS4ojRWZpWj8zUZnSEcvv_7gLqBejQAWXAoioeJxz6RUX7etci7-tbZ93YMN5EgkpJTu5LOOG-7qehDEs2WD7BHA4C2qq_dLgFcnYViS7MsYzhehGnnUZNjtiLtxow85WQ4WEh551Bfy5bucozjBO3SorA2qjFGd40QAoUgVvXRgIbjKGfG6KqFDKocS_AIT_EU8LIa_R88xlYJ1yk4zPhGMcnceG_8L9wK8DUteZ6fEgj50XqcQtH1KJhKNBlY9avqsc2DWGmV4VOTfS4Tjl_-QgVn7vrvppkzJxZGooOtmVhlwI8K-a_1OQDt1S6XNlM6ApmHBGAmRfk4EbTYrbNy0XrVUpDUvJm2jXZgvw_Lqiup-mhTf11aIryT7UvKUP53gHzAWj9IHuYVm14m8cbPS4916onKwUIBLT0007CkmNLoE6KnYE1kccNcov5A8hx1tp6swI-O8y1cCIB_X_7xlQJlb6SubY7mfCvdp-zB-4Iz8i7rhIMsQ2hDLW3f0rA_UQO5oXnM9R3ogH-0xhfQF-zxTR4JPLpFoMbm6nxQ31pyGv1caKwvCz2iOnfBdVGxihdo2GpAY3_F_4ZLDWrBqh3aIUrZKVxumV7yw1aYUHtiYm6v8NW4nGowUgDpVarrUjyMXo8YtF5I2MXuo3nJ4uwLRvnZhEpKFKinPneP7s1rY4QLF3PredsyTLmhS_km2qOvMigUw-_TJ18bDS28FYiiOYMa2IQym_UTM15hmOvCgLffIJzEoz2C9DY7RY5pmSIJUWcmmI4gQx4aUKliQrnNVgUwMm0oNQjudXkg8DQ6xohapPoV20bz9UX2tRONeBPFI3-XWx2vg_tPN8FF_EvU9Fhrt-ujwSYDndkEsReFaM9qNC-MwZvID74Zk540zFREuTvXUg5-mbi0r9BKmDm9X08N4JpPuBKKUw3xiWi6d1C23pfEaH4MWmdzqpTcQmjuIcVun3_TUHt3nJACbGEcEUO3pNLTfH-k2ZvRQf7HSf84-bFsj0eFVS5U9awownLzE9GezkysgeOCvH82oJrpfn6_vnoisC-i7dIWI_0MFAOIW_hSvRAqmUZ8x_4Ou9CQa0yf-A-rSLZgAYtJsoC-MiSsixRi7LLL_DQS4DbJeb3_Ff1bOHj5MOnrensJ5lBEGP-djrq-32vV3gtM7hubNW9kw_6-3ybvCEMtfudNFGurFnoldRFWDdwVlf2mxBQFW2tvlhBnUwSB-YWviohzfVPTM3QdBE472lVpnjdmVKaX3IcdVY_FyEHRt2DeqQBJVwpKUCr-7zrGwZvThL2MUZw5HlkNMVBBkyEHaOJpepUxVsCcISBIZeYKy8EZBdIu6JCBJNNAdlyMmrBYEIHBpX8auvNHT0OfdrK8lzxhfeLnbvhZZ6CItp14_pVMRGlpEefovC92qPteoNggRycVRvf0v-W6XP_z_DXBER5BzBHBTvcX10GIxPJLFlf4_wIZV66coSZ-0zZzxminiEioLUHVPRQgbeh-duFgSoxOKp1zh30fXvJIyauPKWtZFSiSZT3LZHDOR5YDqhhhTGBUVNd3OE5urAp34jD4P2l15uX-W4pP-uy4UNHXwxd-K6qP10nZlhjyHs1tlrsmt0iCT-0RMND_5m92Ej-ey0kWGv4LW6Pce1qSZbGzLWWRVRp-o8PJiD"}]}</script>
+<script>
+(function () {
+  'use strict';
+  var D = JSON.parse(document.getElementById('data').textContent);
+  var $ = function (id) { return document.getElementById(id); };
+  var app = $('app'), road = $('road'), book = $('book'), body = $('bookbody');
+  var E = D.ents, EID = {}, L = [];
+  /* ── nothing made by hand comes out twice the same ──
+     A look may want its words, lines and ornaments to sit a little unevenly, the way a hand or
+     an old press leaves them. Each gets a few numbers to work with, as CSS variables: a line
+     or a row --t (tilt, -1 to 1), --n (0 to 1) and --d (how far the margin has wandered since
+     the session began, 0 to 1); a word --a (-1 to 1), --b (0 to 1) and --i (how far the ink has
+     run since the pen was last dipped, 0 to 1); a name --o (0 to 1); a session one of five
+     ornaments (v1 to v5). A look that sets --by-letter: 1 also gets every letter in its own
+     wrapper with --y (up or down, with the slope of its word) and --z (larger or smaller,
+     -1 to 1). And some lines of the story carry a mark (.mark: a blot, a smear, a scribble)
+     and some sessions a stain (st1, st2), for a look to draw or to ignore; a mark is never a
+     word. All of it comes from a fixed seed, so the page is the same every time it is drawn. */
+  var seed = 20261129, dip = 0, dipOf = 1, lastV = 0, wander = 0;
+  var byLetter = /1/.test(getComputedStyle(document.documentElement).getPropertyValue('--by-letter'));
+  function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+  function f2(x) { return x.toFixed(2); }
+  function sway() { return ' style="--t:' + f2(rnd() * 2 - 1) + ';--n:' + f2(rnd()) + '"'; }
+  function inkWords(l) {
+    var w = [], ti = [], cy = [], cz = [], k = -1, inWord = false, slope = 0, at = 0;
+    for (var i = 0; i < l.t.length; i++) {
+      if (/\s/.test(l.t.charAt(i))) { inWord = false; ti.push(-1); cy.push(0); cz.push(0); continue; }
+      if (!inWord) {
+        inWord = true; k++; at = 0;
+        if (dip <= 0) { dipOf = 9 + Math.floor(rnd() * 13); dip = dipOf; }      /* the pen is dipped again */
+        w.push('--a:' + f2(rnd() * 2 - 1) + ';--b:' + f2(rnd()) + ';--i:' + f2(1 - dip / dipOf));
+        slope = (rnd() * 2 - 1) * 0.22; dip--;                                  /* this word climbs or sinks a little */
+      }
+      ti.push(k); cy.push((rnd() * 2 - 1) * 0.7 + slope * at); cz.push(rnd() * 2 - 1); at++;
+    }
+    wander = wander + rnd() * 0.24; if (wander > 1) wander = rnd() * 0.2;       /* the margin drifts, then is pulled back */
+    l.w = w; l.ti = ti; l.cy = cy; l.cz = cz; l.sw = sway().replace(/"$/, ';--d:' + f2(wander) + '"');
+    /* now and then the pen leaves something behind */
+    var r = rnd(), kind = r < 0.09 ? 'blot b' + (1 + Math.floor(rnd() * 3)) : r < 0.15 ? 'smear m' + (1 + Math.floor(rnd() * 2)) : r < 0.21 ? 'scrib s' + (1 + Math.floor(rnd() * 3)) : '';
+    l.mark = kind ? '<i class="mark ' + kind + '" aria-hidden="true" style="--x:' + f2(rnd()) + ';--y:' + f2(rnd()) + '"></i>' : '';
+  }
+  E.forEach(function (e, i) { e.i = i; e.lines = []; e.sess = []; EID[e.id] = e; e.sw = sway(); });
+  D.sessions.forEach(function (s) {
+    s.sw = sway(); lastV = (lastV + 1 + Math.floor(rnd() * 4)) % 5; s.v = lastV + 1; wander = 0;
+    s.st = s.lines.length > 3 && rnd() < 0.45 ? ' st' + (1 + Math.floor(rnd() * 2)) : '';
+    s.lines.forEach(function (l) {
+      l.s = s.n; L.push(l); inkWords(l);
+      (l.g || []).forEach(function (g) {
+        var e = E[g[2]];
+        if (e.lines.indexOf(l) < 0) e.lines.push(l);
+        if (e.sess.indexOf(s.n) < 0) e.sess.push(s.n);
+      });
+    });
+  });
+  var KIND = { pc: 'One of the party', p: 'Someone in the story', c: 'A creature', l: 'A place', i: 'A thing' };
+  var TABS = [['story', 'Story'], ['people', 'People'], ['places', 'Places'], ['things', 'Things'], ['deals', 'Deals'], ['roll', 'Roll']];
+  var store = {
+    get: function (k) { try { return localStorage.getItem('sofar.' + k); } catch (e) { return null; } },
+    set: function (k, v) { try { if (v == null) localStorage.removeItem('sofar.' + k); else localStorage.setItem('sofar.' + k, v); } catch (e) {} }
+  };
+  var wide = window.matchMedia('(min-width: 980px)'), calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var view = 'story', tab = 'people', card = null, q = '', quiz = null, streak = 0, storyY = 0, steps = 0;
+  var sort = store.get('sort') || 'seen', me = store.get('me'), plain = store.get('letters') === 'plain';
+  var ME = null, notes = [], sure = null;      /* a player's own pages, once their link has opened them */
+  if (!D.party || D.party.indexOf(me) < 0) me = null;
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function count(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  function num(a, b) { return a - b; }
+  function bare(name) { return name.replace(/^(The|A|An)\s+/i, ''); }
+  /* a session's number the old way, for a look that counts its chapters in Roman numerals */
+  function roman(n) {
+    var r = '';
+    [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]
+      .forEach(function (p) { while (n >= p[0]) { r += p[1]; n -= p[0]; } });
+    return r;
+  }
+  /* a name you can open. html: the name as it is written in a line, already set word by word. */
+  function door(e, word, html, at) {
+    return '<a class="door k-' + e.k + '" href="#n-' + e.id + '" style="--o:' + f2(((e.i * 37 + (at || 0) * 13) % 97) / 97) + '">' +
+      (html != null ? html : esc(word == null ? e.name : word)) + '</a>';
+  }
+  /* a stretch of a line, each word in its own wrapper, and each letter too if the look asks */
+  function words(l, a, b) {
+    var out = '', i = a, j, k;
+    while (i < b) {
+      if (l.ti[i] < 0) { out += esc(l.t.charAt(i)); i++; continue; }
+      j = i; while (j < b && l.ti[j] === l.ti[i]) j++;
+      out += '<span class="w" style="' + l.w[l.ti[i]] + '">';
+      if (byLetter) for (k = i; k < j; k++) out += '<span class="g" style="--y:' + l.cy[k].toFixed(1) + ';--z:' + l.cz[k].toFixed(1) + '">' + esc(l.t.charAt(k)) + '</span>';
+      else out += esc(l.t.slice(i, j));
+      out += '</span>'; i = j;
+    }
+    return out;
+  }
+  function sref(n) { return '<a class="sref" href="#s' + n + '" title="Session ' + n + '">' + n + '</a>'; }
+  /* a row of the index: the name, and the sessions it is written in */
+  function row(e) {
+    return '<li' + e.sw + '><span class="nm">' + door(e) + '</span><span class="pp">' + e.sess.slice().sort(num).map(function (n) {
+      return '<a href="#s' + n + '" title="Session ' + n + '" aria-label="Session ' + n + '">' + n + '</a>';
+    }).join(', ') + '</span></li>';
+  }
+  function index(list) { return '<ul class="index">' + list.map(row).join('') + '</ul>'; }
+  function names(list) { return list.map(function (e) { return door(e); }).join('&nbsp;<span class="sep">&middot;</span> '); }
+  /* one line, its names turned into doors. self: the page it sits on. gap: the name to hide (the game). */
+  function lineHtml(l, self, gap, flat) {
+    var out = '', at = 0;
+    (l.g || []).forEach(function (g) {
+      var e = E[g[2]];
+      out += words(l, at, g[0]);
+      if (gap && gap === e) out += '<span class="blank">?</span>';
+      else if (flat) out += words(l, g[0], g[1]);
+      else if (self && self === e) out += '<b class="self">' + words(l, g[0], g[1]) + '</b>';
+      else out += door(e, null, words(l, g[0], g[1]), g[0]);
+      at = g[1];
+    });
+    return out + words(l, at, l.t.length);
+  }
+  function li(l, inner) { return '<li' + (l.d ? ' class="dr"' : '') + l.sw + '>' + inner + '</li>'; }
+  function kindList(k) { return E.filter(function (e) { return e.k === k && !e.priv; }); }
+  function last(e) { return Math.max.apply(0, e.sess); }
+
+  /* ── the story ──────────────────────────────────────── */
+  function drawRoad() {
+    var h = '';
+    D.sessions.forEach(function (s) {
+      h += '<article class="stop v' + s.v + s.st + (s.title ? '' : ' bare') + '" id="s' + s.n + '"' + s.sw + '><a class="num" href="#s' + s.n + '" aria-label="Session ' + s.n + '">' +
+        '<span>' + s.n + '</span><b aria-hidden="true">' + roman(s.n) + '</b></a>' +
+        (s.title ? '<h2>' + esc(s.title) + '</h2>' : '<h2 class="plain">Session ' + s.n + '</h2>') +
+        '<p class="meta">' + (s.title ? '<span class="sn">Session ' + s.n + '</span>' : '') +
+        (s.who && s.who.length ? '<span>At the table: ' + s.who.map(esc).join(', ') + '</span>' : '') + '<span class="away" hidden></span></p>' +
+        (s.lines.length ? '<ul class="lines">' + s.lines.map(function (l) { return li(l, lineHtml(l) + l.mark); }).join('') + '</ul>'
+          : '<p class="none">Nobody wrote this one down.</p>') + '</article>';
+    });
+    h += '<div class="stop last"><span class="num" aria-hidden="true"><span>&hellip;</span></span><p class="onward">' +
+      (D.more ? 'The road goes on.' : 'That is everything so far.') + '</p><p class="foot">Something missing or wrong? Tell your DM.</p></div>';
+    road.innerHTML = h;
+  }
+  function drawMast() {
+    var name = D.name || 'The story so far';
+    if (!D.name) $('eyebrow').innerHTML = '&nbsp;';
+    /* letter by letter, so a look can letter it by hand; read aloud as one word */
+    $('pagename').setAttribute('aria-label', name);
+    $('pagename').innerHTML = name.split(/(\s+)/).map(function (part) {
+      if (!part || /^\s+$/.test(part)) return part ? ' ' : '';
+      return '<span class="wd" aria-hidden="true">' + Array.from(part).map(function (c) {
+        return '<span class="c" style="--a:' + f2(rnd() * 2 - 1) + ';--b:' + f2(rnd()) + '">' + esc(c) + '</span>';
+      }).join('') + '</span>';
+    }).join('');
+    var faces = kindList('p').length + kindList('c').length, bits = [count(D.sessions.length, 'session', 'sessions')];
+    if (faces) bits.push('<a class="mk k-p" href="#people">' + count(faces, 'face', 'faces') + '</a>');
+    if (kindList('l').length) bits.push('<a class="mk k-l" href="#places">' + count(kindList('l').length, 'place', 'places') + '</a>');
+    if (kindList('i').length) bits.push('<a class="mk k-i" href="#things">' + count(kindList('i').length, 'thing', 'things') + '</a>');
+    $('tally').innerHTML = bits.join(' &middot; ');
+    var told = D.sessions.filter(function (s) { return s.lines.length; }), lastS = told[told.length - 1];
+    if (lastS) { $('jump').hidden = false; $('jump').href = '#s' + lastS.n; $('jump').textContent = 'Last time: Session ' + lastS.n; }
+    $('minelink').hidden = !ME;
+    if (ME) $('minelink').textContent = ME.who + '’s own pages';
+    if (D.draft) {
+      $('draftbar').hidden = false;
+      $('draftbar').textContent = 'Draft, for the DM only. ' + D.draft.ok + ' of ' + D.draft.all + ' lines are ticked. ' +
+        'Lines marked “not ticked” will not be on the page the players open.';
+    }
+  }
+  function drawLetters() {
+    if (plain) app.setAttribute('data-letters', 'plain'); else app.removeAttribute('data-letters');
+    $('letters').textContent = plain ? 'Handwriting' : 'Plain letters';
+    $('letters').setAttribute('aria-label', plain ? 'Show the page in handwriting' : 'Show the page in plain letters');
+  }
+  function drawLens() {
+    if (!D.party || !D.party.length) { $('lens').hidden = true; return; }
+    $('lens').innerHTML = '<span class="lab">Read as</span><button type="button" data-me="" aria-pressed="' + (!me) + '">Everyone</button>' +
+      D.party.map(function (p) { return '<button type="button" data-me="' + esc(p) + '" aria-pressed="' + (me === p) + '">' + esc(p) + '</button>'; }).join('');
+    var e = me ? E.filter(function (x) { return x.k === 'pc' && x.name === me; })[0] : null, away = [];
+    var stops = road.querySelectorAll('.stop[id]');
+    D.sessions.forEach(function (s, i) {
+      var lis = stops[i].querySelectorAll('.lines li'), aw = stops[i].querySelector('.away');
+      s.lines.forEach(function (l, j) { lis[j].classList.toggle('mine', !!e && e.lines.indexOf(l) >= 0); });
+      var gone = !!me && !!s.who && s.who.length > 0 && s.who.indexOf(me) < 0;
+      aw.hidden = !gone; aw.textContent = gone ? me + ' was away' : '';
+      if (gone) away.push(s.n);
+    });
+    var note = '';
+    if (me) {
+      note = e ? esc(me) + ' is named in ' + count(e.lines.length, 'line', 'lines') + ' across ' + count(e.sess.length, 'session', 'sessions') + ', starred in the margin.'
+        : esc(me) + ' is not named in any line yet.';
+      if (away.length) note += ' Away for ' + away.map(function (n) { return '<a href="#s' + n + '">Session ' + n + '</a>'; }).join(' and ') + '.';
+    }
+    $('lensnote').innerHTML = note;
+  }
+
+  /* ── the back of the book ───────────────────────────── */
+  function sorted(list) {
+    var a = list.slice();
+    if (sort === 'az') a.sort(function (x, y) { return bare(x.name).localeCompare(bare(y.name)); });
+    else if (sort === 'new') a.sort(function (x, y) { return last(y) - last(x) || y.lines.length - x.lines.length; });
+    else a.sort(function (x, y) { return y.lines.length - x.lines.length || last(y) - last(x); });
+    return a;
+  }
+  function sortsHtml() {
+    return '<div class="sorts" role="group" aria-label="Order">' + [['seen', 'Most seen'], ['new', 'Newest'], ['az', 'A to Z']].map(function (o) {
+      return '<button type="button" data-sort="' + o[0] + '" aria-pressed="' + (sort === o[0]) + '">' + o[1] + '</button>';
+    }).join('') + '</div>';
+  }
+  function refLines(list, self) {
+    return '<ul class="lines reflines">' + list.map(function (l) { return li(l, sref(l.s) + '<span>' + lineHtml(l, self) + '</span>'); }).join('') + '</ul>';
+  }
+  function peopleHtml() {
+    var pc = kindList('pc').sort(function (x, y) { return D.party.indexOf(x.name) - D.party.indexOf(y.name); }), p = kindList('p'), c = kindList('c');
+    var h = '<div class="bh"><h2>People</h2>' + sortsHtml() + '</div>';
+    if (!pc.length && !p.length && !c.length) return h + '<p class="none">Nobody is named yet.</p>';
+    h += '<p class="lede">Everyone named so far, and the sessions they are in.</p>';
+    if (pc.length) h += '<p class="sub">The party</p>' + index(pc);
+    if (p.length) h += '<p class="sub">In the story</p>' + index(sorted(p));
+    if (c.length) h += '<p class="sub">Creatures</p>' + index(sorted(c));
+    return h;
+  }
+  function placesHtml() {
+    var by = {}, h = '<div class="bh"><h2>Places</h2></div>';
+    kindList('l').forEach(function (e) { var f = Math.min.apply(0, e.sess); (by[f] = by[f] || []).push(e); });
+    var ns = Object.keys(by).map(Number).sort(num);
+    if (!ns.length) return h + '<p class="none">No place is named yet.</p>';
+    h += '<p class="lede">In the order they come into the story.</p><ol class="route">';
+    ns.forEach(function (n) {
+      h += '<li style="--t:' + f2(((n * 53) % 19) / 9.5 - 1) + ';--n:' + f2(((n * 31) % 17) / 17) + '"><a class="rs" href="#s' + n + '">Session ' + n + '</a><span class="rp">' + names(by[n]) + '</span></li>';
+    });
+    return h + '</ol>';
+  }
+  function thingsHtml() {
+    var things = kindList('i'), h = '<div class="bh"><h2>Things</h2>' + sortsHtml() + '</div>';
+    return h + (things.length ? '<p class="lede">Found, bought, won, or only heard of.</p>' + index(sorted(things)) : '<p class="none">Nothing is named yet.</p>');
+  }
+  function dealsHtml() {
+    var h = '', any = false;
+    D.sessions.slice().reverse().forEach(function (s) {
+      var ds = s.lines.filter(function (l) { return l.deal; });
+      if (ds.length) { any = true; h += refLines(ds); }
+    });
+    return '<div class="bh"><h2>Deals</h2></div>' + (any ? '<p class="lede">Deals, promises and plans, the newest first.</p>' + h : '<p class="none">None written down yet.</p>');
+  }
+  function resultsHtml() {
+    var s = q.toLowerCase();
+    var es = E.filter(function (e) { return !e.priv && e.name.toLowerCase().indexOf(s) >= 0; });
+    var ls = L.filter(function (l) { return l.t.toLowerCase().indexOf(s) >= 0; });
+    var h = '<div class="bh"><h2>“' + esc(q) + '”</h2></div>';
+    if (!es.length && !ls.length) return h + '<p class="none">Nothing in the story matches.</p>';
+    if (es.length) h += '<p class="sub">Names</p><p class="mini">' + names(es) + '</p>';
+    if (ls.length) h += '<p class="sub">' + count(ls.length, 'line', 'lines') + '</p>' + refLines(ls.slice(0, 60));
+    return h;
+  }
+  function cardHtml(e) {
+    var others = {}, list = e.lines.slice().sort(function (a, b) { return a.s - b.s; });
+    list.forEach(function (l) { (l.g || []).forEach(function (g) { if (E[g[2]] !== e) others[g[2]] = (others[g[2]] || 0) + 1; }); });
+    var oth = Object.keys(others).map(function (i) { return E[i]; }).sort(function (a, b) { return others[b.i] - others[a.i]; });
+    var h = '<button type="button" class="back" data-back>‹ Back</button><div class="card"><h2><span class="mk k-' + e.k + '">' + esc(e.name) + '</span></h2>' +
+      '<p class="kind k-' + e.k + '">' + KIND[e.k] + (e.priv ? ' · only in your own pages' : '') + '</p>';
+    h += '<p class="inx"><span>In the story</span>' + e.sess.slice().sort(num).map(sref).join('') + '</p>';
+    if (e.k === 'pc') {
+      var aw = [];
+      D.sessions.forEach(function (s) { if (s.who && s.who.length && s.who.indexOf(e.name) < 0) aw.push(s.n); });
+      if (aw.length) h += '<p class="inx"><span>Away for</span>' + aw.map(sref).join('') + '</p>';
+    }
+    h += refLines(list, e);
+    if (oth.length) h += '<p class="sub">Named alongside</p><p class="mini">' + names(oth.slice(0, 30)) + '</p>';
+    return h + '</div>';
+  }
+
+  /* ── the game: a line with one name taken out ───────── */
+  function group(e) { return (e.k === 'p' || e.k === 'c') ? 'who' : e.k; }
+  function pool(g) { return E.filter(function (e) { return group(e) === g && !e.priv; }); }
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function newQuiz() {
+    var cands = [], prev = quiz && quiz.l;
+    L.forEach(function (l) {
+      if (l === prev) return;
+      var seen = {};
+      (l.g || []).forEach(function (g) {
+        var e = E[g[2]];
+        if (!seen[g[2]] && pool(group(e)).length >= 3) { seen[g[2]] = 1; cands.push([l, e]); }
+      });
+    });
+    if (!cands.length) { quiz = L.length ? { l: pick(L) } : null; return; }
+    var c = pick(cands), inLine = {};
+    (c[0].g || []).forEach(function (g) { inLine[g[2]] = 1; });
+    var wrong = shuffle(pool(group(c[1])).filter(function (o) { return !inLine[o.i]; })).slice(0, 3);
+    quiz = { l: c[0], e: c[1], opts: shuffle(wrong.concat([c[1]])), picked: null };
+  }
+  function quizHtml() {
+    var z = quiz, h = '<div class="card quiz"><p class="kind">Roll a memory</p>';
+    if (!z) return h + '<p class="none">Nothing to roll yet.</p></div>';
+    var again = '<button type="button" class="again" data-again>Roll again</button>';
+    if (!z.e) return h + '<h2>Remember this?</h2><p class="q">' + lineHtml(z.l) + '</p><p class="res">That was <a href="#s' + z.l.s + '">Session ' + z.l.s + '</a>.</p>' + again + '</div>';
+    h += '<h2>' + ({ pc: 'Who was it?', who: 'Who was it?', l: 'Where was it?', i: 'What was it?' })[group(z.e)] + '</h2>';
+    h += '<p class="q">' + (z.picked ? lineHtml(z.l) : lineHtml(z.l, null, z.e, true)) + '</p><div class="opts">';
+    z.opts.forEach(function (o) {
+      var cls = z.picked ? (o === z.e ? 'right' : o === z.picked ? 'wrong' : '') : '';
+      h += '<button type="button" data-opt="' + o.id + '"' + (z.picked ? ' disabled' : '') + (cls ? ' class="' + cls + '"' : '') + '>' + esc(o.name) + '</button>';
+    });
+    h += '</div>';
+    if (z.picked) {
+      h += '<p class="res">' + (z.picked === z.e ? 'Yes.' : 'No: ' + esc(z.e.name) + '.') + ' That was <a href="#s' + z.l.s + '">Session ' + z.l.s + '</a>.' +
+        (streak > 1 ? '<span class="streak">' + streak + ' in a row</span>' : '') + '</p>' + again;
+    }
+    return h + '</div>';
+  }
+
+  /* ── a player's own pages ───────────────────────────
+     The page carries one locked bundle for each player (D.priv), all the same size. The key is in
+     that player's own link, after the # (so it is never sent to the website), and it is kept on
+     this device once the link has been opened here. Whichever bundle the key opens is theirs:
+     what only they know, written by the DM. Their own notes are kept on this device. */
+  function bytes(s) {
+    s = s.replace(/-/g, '+').replace(/_/g, '/');
+    var b = atob(s), a = new Uint8Array(b.length);
+    for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+    return a;
+  }
+  function unlock() {
+    var m = /^#k=([A-Za-z0-9_-]{20,})$/.exec(location.hash || ''), key = m ? m[1] : store.get('key'), fresh = !!m;
+    if (m) {
+      store.set('key', key);
+      /* out of the address bar once it is safely kept; if this browser keeps nothing, it stays there */
+      if (store.get('key') === key) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+    }
+    if (!key || !D.priv || !D.priv.length || !window.crypto || !crypto.subtle) return Promise.resolve(null);
+    var k;
+    try { k = bytes(key); } catch (e) { return Promise.resolve(null); }
+    return crypto.subtle.importKey('raw', k, 'AES-GCM', false, ['decrypt']).then(function (ck) {
+      var i = 0;
+      function next() {
+        if (i >= D.priv.length) { if (fresh) { $('keynote').hidden = false; store.set('key', null); } return null; }
+        var p = D.priv[i++];
+        return crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(p.iv) }, ck, bytes(p.ct)).then(function (buf) {
+          return JSON.parse(new TextDecoder().decode(buf));
+        }, next);
+      }
+      return next();
+    }).catch(function () { return null; });
+  }
+  function setMine(mine) {
+    if (!mine || !mine.who) return;
+    var base = E.length;
+    (mine.ents || []).forEach(function (e, j) { e.i = base + j; e.priv = 1; e.lines = []; e.sess = []; e.sw = sway(); E.push(e); EID[e.id] = e; });
+    (mine.lines || []).forEach(function (l) {
+      l.priv = 1; inkWords(l); l.mark = '';
+      (l.g || []).forEach(function (g) {
+        var e = E[g[2]];
+        if (e && e.priv) { if (e.lines.indexOf(l) < 0) e.lines.push(l); if (e.sess.indexOf(l.s) < 0) e.sess.push(l.s); }
+      });
+    });
+    ME = mine; notes = loadNotes();
+    if (!me && D.party && D.party.indexOf(ME.who) >= 0) me = ME.who;
+    drawMast(); drawLens(); route(true);
+  }
+  function loadNotes() {
+    var a = [];
+    try { a = JSON.parse(store.get('notes.' + ME.who) || '[]'); } catch (e) {}
+    return (Array.isArray(a) ? a : []).filter(function (n) { return n && typeof n.t === 'string' && n.id; }).map(function (n) { inkWords(n); n.mark = ''; return n; });
+  }
+  function saveNotes() {
+    store.set('notes.' + ME.who, JSON.stringify(notes.map(function (n) { return { id: n.id, t: n.t, at: n.at }; })));
+  }
+  function day(at) {
+    var d = new Date(at);
+    return isNaN(d) ? '' : d.getDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()];
+  }
+  function mineHtml() {
+    var h = '<div class="bh"><h2>' + esc(ME.who) + '’s own pages</h2></div>' +
+      '<p class="lede">Only your own link opens these pages. Keep it to yourself.</p><p class="sub">What only you know</p>';
+    h += ME.lines.length ? refLines(ME.lines.slice().sort(function (a, b) { return a.s - b.s; })) : '<p class="none">Nothing yet.</p>';
+    h += '<p class="sub">Your own notes</p><form class="write" id="write"><label class="vh" for="note">Write a note</label>' +
+      '<textarea id="note" rows="2" maxlength="600" placeholder="Write a note…"></textarea><button type="submit" class="pen">Write it down</button></form>';
+    if (notes.length) {
+      h += '<ul class="lines reflines notes">' + notes.slice().reverse().map(function (n) {
+        return '<li' + n.sw + '><span class="when">' + esc(day(n.at)) + '</span><span>' + words(n, 0, n.t.length) +
+          ' <button type="button" class="strike" data-unnote="' + esc(n.id) + '">' + (sure === n.id ? 'cross it out?' : 'cross out') + '</button></span></li>';
+      }).join('') + '</ul>';
+    }
+    return h + '<p class="foot">Your notes are kept on this device only.</p>';
+  }
+
+  function drawBook() {
+    var tabs = ME ? TABS.concat([['mine', ME.who]]) : TABS;
+    $('tabs').setAttribute('data-n', tabs.length);
+    $('tabs').innerHTML = tabs.map(function (t) {
+      var on = t[0] === 'story' ? view === 'story' : (!card && t[0] === tab && (view === 'book' || wide.matches));
+      return '<a href="#' + t[0] + '" data-t="' + t[0] + '"' + (on ? ' aria-current="page"' : '') + '>' + t[1] + '</a>';
+    }).join('');
+    $('findrow').hidden = !!card || tab === 'roll' || tab === 'mine';
+    body.setAttribute('data-p', card ? 'card' : tab === 'roll' ? 'roll' : tab === 'mine' ? 'mine' : q ? 'find' : tab);   /* which page is open, for the look */
+    body.innerHTML = card ? cardHtml(EID[card]) : tab === 'roll' ? quizHtml() : tab === 'mine' ? mineHtml() : q ? resultsHtml()
+      : tab === 'people' ? peopleHtml() : tab === 'places' ? placesHtml() : tab === 'deals' ? dealsHtml() : thingsHtml();
+  }
+
+  /* ── where you are: the address after the # ─────────── */
+  function route(first) {
+    var h = '', m, stop = null, was = view;
+    try { h = decodeURIComponent((location.hash || '').slice(1)); } catch (e) {}
+    if (was === 'story' && !wide.matches && !first) storyY = window.scrollY;
+    if ((m = /^n-(.+)$/.exec(h)) && EID[m[1]]) { card = m[1]; view = 'book'; }
+    else if (/^(people|places|things|deals|roll)$/.test(h) || (h === 'mine' && ME)) { tab = h; card = null; view = 'book'; if (h === 'roll' && !quiz) newQuiz(); }
+    else if ((m = /^s(\d+)$/.exec(h))) { view = 'story'; stop = $('s' + m[1]); if (!wide.matches) card = null; }
+    else { view = 'story'; if (!wide.matches) card = null; }
+    app.setAttribute('data-view', view);
+    drawBook();
+    if (wide.matches) { if (view === 'book') book.scrollTop = 0; }
+    else if (view === 'book') window.scrollTo(0, 0);
+    else if (!stop && was === 'book') window.scrollTo(0, storyY);
+    if (stop) stop.scrollIntoView({ block: 'start', behavior: (first || calm.matches) ? 'auto' : 'smooth' });
+    walk();
+  }
+
+  /* a session is marked as read once you have read down past its heading, and stays marked */
+  var waiting = false;
+  function walk() {
+    if (!road.offsetParent) return;
+    var line = window.innerHeight * 0.42, stops = road.querySelectorAll('.stop');
+    for (var i = 0; i < stops.length; i++) if (stops[i].getBoundingClientRect().top <= line) stops[i].classList.add('passed');
+  }
+  function later() { if (!waiting) { waiting = true; requestAnimationFrame(function () { waiting = false; walk(); }); } }
+
+  app.addEventListener('click', function (ev) {
+    var t = ev.target.closest('#letters,[data-me],[data-sort],[data-back],[data-opt],[data-again],[data-unnote],a[href^="#"]');
+    if (!t) return;
+    if (t.hasAttribute('data-unnote')) {       /* asked twice, so a slip of the thumb costs nothing */
+      var id = t.getAttribute('data-unnote');
+      if (sure !== id) { sure = id; drawBook(); return; }
+      notes = notes.filter(function (n) { return n.id !== id; }); sure = null; saveNotes(); drawBook(); return;
+    }
+    if (t.id === 'letters') { plain = !plain; store.set('letters', plain ? 'plain' : null); drawLetters(); walk(); return; }
+    if (t.hasAttribute('data-me')) { me = t.getAttribute('data-me') || null; store.set('me', me); drawLens(); return; }
+    if (t.hasAttribute('data-sort')) { sort = t.getAttribute('data-sort'); store.set('sort', sort); drawBook(); return; }
+    if (t.hasAttribute('data-back')) { if (steps > 0) history.back(); else location.hash = '#' + tab; return; }
+    if (t.hasAttribute('data-opt')) {
+      if (!quiz || quiz.picked) return;
+      quiz.picked = EID[t.getAttribute('data-opt')];
+      streak = quiz.picked === quiz.e ? streak + 1 : 0;
+      drawBook(); return;
+    }
+    if (t.hasAttribute('data-again')) { newQuiz(); drawBook(); if (wide.matches) book.scrollTop = 0; else window.scrollTo(0, 0); return; }
+    if (t.getAttribute('href') === location.hash) { ev.preventDefault(); route(false); }   /* the same door twice */
+  });
+  $('find').addEventListener('input', function () { q = this.value.trim(); drawBook(); });
+  app.addEventListener('submit', function (ev) {
+    if (ev.target.id !== 'write' || !ME) return;
+    ev.preventDefault();
+    var box = $('note'), text = box.value.replace(/\s+/g, ' ').trim();
+    if (!text) { box.focus(); return; }
+    var n = { id: Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), t: text, at: Date.now() };
+    inkWords(n); n.mark = ''; notes.push(n); sure = null; saveNotes(); drawBook();
+    if ($('note')) $('note').focus();
+  });
+  window.addEventListener('hashchange', function () { steps++; route(false); });
+  window.addEventListener('scroll', later, { passive: true });
+  window.addEventListener('resize', later);
+  if (wide.addEventListener) wide.addEventListener('change', function () { route(true); });
+
+  drawLetters(); drawRoad(); drawMast(); drawLens(); route(true);
+  unlock().then(setMine);
+})();
+</script>
+
+</body>
+</html>
